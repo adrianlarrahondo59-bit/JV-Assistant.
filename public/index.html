@@ -1,4 +1,14 @@
 
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#212121">
+<meta name="description" content="J.V. - JARVIS, asistente inteligente de Adrian Solutions.">
+<title>J.V. — JARVIS</title>
+
+<style>
 :root {
   --bg: #212121;
   --panel: #171717;
@@ -83,7 +93,8 @@ button {
   margin-bottom: 20px;
 }
 
-.new-chat:hover, .side-button:hover {
+.new-chat:hover,
+.side-button:hover {
   background: #292929;
 }
 
@@ -369,3 +380,254 @@ button {
     gap: 7px;
   }
 }
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<aside class="sidebar" id="sidebar">
+  <div class="brand">
+    <div class="logo">J.V.</div>
+    JARVIS
+  </div>
+
+  <button class="new-chat" id="newChat">＋ Nuevo chat</button>
+
+  <div class="side-title">Conversaciones</div>
+  <div class="history" id="history"></div>
+
+  <div class="profile">
+    Adrian Solutions
+    <small>J.V. — Asistente inteligente</small>
+  </div>
+</aside>
+
+<div class="mobile-overlay" id="overlay"></div>
+
+<main class="main">
+
+  <header class="topbar">
+    <button class="menu" id="menu" aria-label="Abrir menú">☰</button>
+    <div class="topname">J.V. — JARVIS</div>
+    <div class="status">● En línea</div>
+  </header>
+
+  <section class="chat" id="chat">
+    <div class="welcome" id="welcome">
+      <h1>¿En qué puedo ayudarte hoy?</h1>
+      <p>Más que un asistente, un compañero inteligente.</p>
+    </div>
+
+    <div class="messages" id="messages"></div>
+  </section>
+
+  <footer class="composer-area">
+    <form class="composer" id="form">
+      <textarea
+        id="input"
+        rows="1"
+        placeholder="Escribe a JARVIS..."
+        aria-label="Escribe tu mensaje"
+        required
+      ></textarea>
+
+      <button class="send" id="send" type="submit" aria-label="Enviar mensaje">↑</button>
+    </form>
+
+    <div class="hint">
+      J.V. puede cometer errores. Comprueba la información importante.
+    </div>
+  </footer>
+
+</main>
+</div>
+
+<script>
+const chat = document.getElementById("chat");
+const messages = document.getElementById("messages");
+const welcome = document.getElementById("welcome");
+const input = document.getElementById("input");
+const form = document.getElementById("form");
+const send = document.getElementById("send");
+const historyBox = document.getElementById("history");
+const sidebar = document.getElementById("sidebar");
+const overlay = document.getElementById("overlay");
+
+let conversations = [];
+let currentId = null;
+
+function newConversation() {
+  currentId = Date.now().toString();
+
+  conversations.unshift({
+    id: currentId,
+    title: "Nuevo chat",
+    items: []
+  });
+
+  renderHistory();
+  renderMessages();
+  input.focus();
+}
+
+function currentConversation() {
+  return conversations.find(c => c.id === currentId);
+}
+
+function renderHistory() {
+  historyBox.innerHTML = "";
+
+  conversations.forEach(c => {
+    const b = document.createElement("button");
+    b.className = "side-button";
+    b.textContent = "◦ " + c.title;
+
+    b.onclick = () => {
+      currentId = c.id;
+      renderMessages();
+      closeSidebar();
+    };
+
+    historyBox.appendChild(b);
+  });
+}
+
+function addMessage(text, type) {
+  const row = document.createElement("div");
+  row.className = "message " + type;
+
+  const avatar = document.createElement("div");
+  avatar.className = "avatar";
+  avatar.textContent = type === "user" ? "TÚ" : "J.V.";
+
+  const content = document.createElement("div");
+  content.className = "content";
+  content.textContent = text;
+
+  row.append(avatar, content);
+  messages.appendChild(row);
+
+  chat.scrollTop = chat.scrollHeight;
+
+  return content;
+}
+
+function renderMessages() {
+  messages.innerHTML = "";
+
+  const c = currentConversation();
+
+  welcome.style.display = c && c.items.length ? "none" : "block";
+
+  if (!c) return;
+
+  c.items.forEach(m => addMessage(m.text, m.type));
+}
+
+form.addEventListener("submit", async e => {
+  e.preventDefault();
+
+  const message = input.value.trim();
+  if (!message) return;
+
+  if (!currentId) newConversation();
+
+  const c = currentConversation();
+
+  c.items.push({
+    text: message,
+    type: "user"
+  });
+
+  if (c.items.length === 1) {
+    c.title = message.slice(0, 35);
+  }
+
+  renderHistory();
+  renderMessages();
+
+  input.value = "";
+  input.style.height = "auto";
+  send.disabled = true;
+
+  const waiting = addMessage("Pensando, señor...", "assistant");
+
+  try {
+    const response = await fetch("/chat", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        message,
+        userId: "guest"
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Error del servidor");
+    }
+
+    const answer = data.reply || "No he recibido respuesta.";
+
+    waiting.textContent = answer;
+
+    c.items.push({
+      text: answer,
+      type: "assistant"
+    });
+
+  } catch (error) {
+    waiting.textContent =
+      "Señor, no he podido conectar: " + error.message;
+
+    c.items.push({
+      text: waiting.textContent,
+      type: "assistant"
+    });
+
+  } finally {
+    send.disabled = false;
+    input.focus();
+    chat.scrollTop = chat.scrollHeight;
+  }
+});
+
+input.addEventListener("input", () => {
+  input.style.height = "auto";
+  input.style.height =
+    Math.min(input.scrollHeight, 150) + "px";
+});
+
+input.addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    form.requestSubmit();
+  }
+});
+
+document.getElementById("newChat").onclick = () => {
+  newConversation();
+  closeSidebar();
+};
+
+document.getElementById("menu").onclick = () => {
+  sidebar.classList.toggle("open");
+  overlay.classList.toggle("show");
+};
+
+function closeSidebar() {
+  sidebar.classList.remove("open");
+  overlay.classList.remove("show");
+}
+
+overlay.onclick = closeSidebar;
+
+newConversation();
+</script>
+
+</body>
+</html>
