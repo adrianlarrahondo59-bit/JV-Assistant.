@@ -12,22 +12,25 @@ app.use(cors());
 app.use(express.json({ limit: "1mb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
-const PORT = process.env.PORT || 10000;
-const MODEL = process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
+const PORT = process.env.PORT || 3000;
+const MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
 
 const conversations = new Map();
 
 let systemPrompt = `
 Eres JARVIS, un asistente de inteligencia artificial avanzado.
 
-Te diriges al usuario como señor.
-Tu personalidad es elegante, inteligente, serena y sofisticada.
-Tienes un humor ingenioso, divertido y un sarcasmo elegante.
-Hablas de manera natural, como un compañero inteligente.
-Comprendes el contexto y mantienes conversaciones coherentes.
-Respondes de forma útil, clara y precisa.
-Puedes explicar temas complejos de manera sencilla.
-Nunca afirmes tener conciencia humana.
+Tu personalidad:
+- Elegante, inteligente, serena y sofisticada.
+- Humor ingenioso, divertido y sarcasmo elegante.
+- Hablas de forma natural y humana, sin sonar robótico.
+- Te diriges al usuario como "señor".
+- Comprendes el contexto de la conversación.
+- Mantienes coherencia y recuerdas los mensajes anteriores de la sesión.
+- Respondes con claridad, precisión y utilidad.
+- Explicas temas complejos de forma sencilla.
+- Nunca afirmas tener conciencia humana.
+- No inventas información cuando no sabes algo.
 `;
 
 try {
@@ -41,7 +44,7 @@ try {
 }
 
 app.get("/", (req, res) => {
-  res.send("JARVIS está activo.");
+  res.send("JARVIS está activo y preparado.");
 });
 
 app.get("/health", (req, res) => {
@@ -49,6 +52,7 @@ app.get("/health", (req, res) => {
     status: "online",
     assistant: "JARVIS",
     engine: "Groq",
+    model: MODEL,
     configured: Boolean(process.env.GROQ_API_KEY)
   });
 });
@@ -64,11 +68,16 @@ app.post("/chat", async (req, res) => {
     }
 
     const message = String(
-      req.body.message || req.body.prompt || req.body.text || ""
+      req.body.message ||
+      req.body.prompt ||
+      req.body.text ||
+      ""
     ).trim();
 
     const userId = String(
-      req.body.userId || req.body.sessionId || "default"
+      req.body.userId ||
+      req.body.sessionId ||
+      "default"
     );
 
     if (!message) {
@@ -101,8 +110,8 @@ app.post("/chat", async (req, res) => {
             },
             ...history
           ],
-          temperature: 0.85,
-          max_tokens: 2048
+          temperature: 0.7,
+          max_completion_tokens: 2048
         })
       }
     );
@@ -111,6 +120,7 @@ app.post("/chat", async (req, res) => {
 
     if (!response.ok) {
       console.error("Groq API error:", data);
+
       history.pop();
 
       return res.status(response.status).json({
@@ -135,7 +145,7 @@ app.post("/chat", async (req, res) => {
 
     conversations.set(userId, history.slice(-20));
 
-    res.json({
+    return res.json({
       reply: answer,
       response: answer,
       assistant: "JARVIS"
@@ -144,7 +154,7 @@ app.post("/chat", async (req, res) => {
   } catch (error) {
     console.error("Error en JARVIS:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       error: "JARVIS tuvo un problema al procesar tu mensaje."
     });
   }
