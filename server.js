@@ -13,22 +13,26 @@ app.use(express.json({ limit: "1mb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
 const PORT = process.env.PORT || 10000;
-const MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+const MODEL = process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
 
 const conversations = new Map();
 
 let systemPrompt = `
 Eres JARVIS, un asistente de inteligencia artificial avanzado.
+
 Te diriges al usuario como señor.
-Tu personalidad es elegante, inteligente, serena y con humor
-ingenioso y sarcasmo moderado.
-Comprendes el contexto, mantienes conversaciones naturales
-y respondes de manera útil, clara y precisa.
+Tu personalidad es elegante, inteligente, serena y sofisticada.
+Tienes un humor ingenioso, divertido y un sarcasmo elegante.
+Hablas de manera natural, como un compañero inteligente.
+Comprendes el contexto y mantienes conversaciones coherentes.
+Respondes de forma útil, clara y precisa.
+Puedes explicar temas complejos de manera sencilla.
 Nunca afirmes tener conciencia humana.
 `;
 
 try {
   const promptPath = path.join(__dirname, "system-prompt.txt");
+
   if (fs.existsSync(promptPath)) {
     systemPrompt = fs.readFileSync(promptPath, "utf8");
   }
@@ -44,17 +48,18 @@ app.get("/health", (req, res) => {
   res.json({
     status: "online",
     assistant: "JARVIS",
-    engine: "Gemini"
+    engine: "Groq",
+    configured: Boolean(process.env.GROQ_API_KEY)
   });
 });
 
 app.post("/chat", async (req, res) => {
   try {
-    const apiKey = process.env.GEMINI_API_KEY;
+    const apiKey = process.env.GROQ_API_KEY;
 
     if (!apiKey) {
       return res.status(500).json({
-        error: "Falta configurar GEMINI_API_KEY en Render."
+        error: "Falta configurar GROQ_API_KEY en Render."
       });
     }
 
@@ -76,25 +81,28 @@ app.post("/chat", async (req, res) => {
 
     history.push({
       role: "user",
-      parts: [{ text: message }]
+      content: message
     });
 
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${apiKey}`,
+      "https://api.groq.com/openai/v1/chat/completions",
       {
         method: "POST",
         headers: {
-          "Content-Type": "application/json"
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${apiKey}`
         },
         body: JSON.stringify({
-          systemInstruction: {
-            parts: [{ text: systemPrompt }]
-          },
-          contents: history,
-          generationConfig: {
-            temperature: 0.85,
-            maxOutputTokens: 2048
-          }
+          model: MODEL,
+          messages: [
+            {
+              role: "system",
+              content: systemPrompt
+            },
+            ...history
+          ],
+          temperature: 0.85,
+          max_tokens: 2048
         })
       }
     );
@@ -102,30 +110,27 @@ app.post("/chat", async (req, res) => {
     const data = await response.json();
 
     if (!response.ok) {
-      console.error("Gemini API error:", data);
+      console.error("Groq API error:", data);
       history.pop();
 
       return res.status(response.status).json({
-        error: data.error?.message || "Error conectando con Gemini."
+        error: data.error?.message || "Error conectando con Groq."
       });
     }
 
-    const answer = data.candidates?.[0]?.content?.parts
-      ?.map(part => part.text || "")
-      .join("")
-      .trim();
+    const answer = data.choices?.[0]?.message?.content?.trim();
 
     if (!answer) {
       history.pop();
 
       return res.status(502).json({
-        error: "Gemini no devolvió una respuesta."
+        error: "Groq no devolvió una respuesta."
       });
     }
 
     history.push({
-      role: "model",
-      parts: [{ text: answer }]
+      role: "assistant",
+      content: answer
     });
 
     conversations.set(userId, history.slice(-20));
