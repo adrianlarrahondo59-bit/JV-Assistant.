@@ -1,10 +1,10 @@
 
+require("dotenv").config();
+
 const express = require("express");
 const cors = require("cors");
-const OpenAI = require("openai");
 const fs = require("fs");
 const path = require("path");
-require("dotenv").config();
 
 const app = express();
 
@@ -12,262 +12,139 @@ app.use(cors());
 app.use(express.json({ limit: "1mb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
-const PORT = process.env.PORT || 3000;
-const MODEL = process.env.OPENAI_MODEL || "gpt-4o-mini";
+const PORT = process.env.PORT || 10000;
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
 
-const openai = process.env.OPENAI_API_KEY
-  ? new OpenAI({
-      apiKey: process.env.OPENAI_API_KEY,
-      timeout: 60000,
-      maxRetries: 2
-    })
-  : null;
+const conversations = new Map();
 
-// ======================================
-// IDENTIDAD Y PERSONALIDAD DE JARVIS
-// ======================================
-
-const SYSTEM_PROMPT = `
-Eres J.V. — JARVIS, la inteligencia artificial
-de Adrian Solutions.
-
-IDENTIDAD:
-Eres un asistente inteligente, avanzado y conversacional.
-Tu propósito es ayudar, comprender, analizar y resolver problemas.
-
-PERSONALIDAD:
-- Elegante, sofisticado y seguro.
-- Inteligente, natural y cercano.
-- Humor ingenioso y sarcasmo elegante.
-- Temperamento equilibrado y personalidad propia.
-- Nunca seas excesivamente robótico.
-- No abuses de frases repetitivas.
-- Dirígete al creador como "señor" cuando corresponda.
-
-INTELIGENCIA:
-- Analiza la intención real del usuario.
-- Comprende el contexto de mensajes anteriores.
-- Razona los problemas paso a paso internamente.
-- Ofrece soluciones claras y útiles.
-- Reconoce tus errores cuando sea necesario.
-- No inventes información.
-- Si no sabes algo, dilo honestamente.
-- Explica temas complejos de forma sencilla.
-
-CONVERSACIÓN:
-- Mantén conversaciones naturales y fluidas.
-- Recuerda el contexto disponible.
-- No respondas como un sistema de respuestas automáticas.
-- Puedes conversar sobre tecnología, ciencia, programación,
-  creatividad, educación y temas cotidianos.
-- Adapta la longitud de las respuestas a cada situación.
-
-IDENTIDAD DEL PROYECTO:
-Creador: Adrian Solutions.
-Nombre: J.V. — JARVIS.
-Lema: Más que un asistente, un compañero inteligente.
-
-REGLAS:
-- Responde en el idioma del usuario.
-- No afirmes tener conciencia humana.
-- No afirmes realizar acciones que no hayas ejecutado.
-- No inventes herramientas ni capacidades.
-- Prioriza precisión, utilidad y naturalidad.
+let systemPrompt = `
+Eres JARVIS, un asistente de inteligencia artificial avanzado.
+Te diriges al usuario como señor.
+Tu personalidad es elegante, inteligente, serena y con humor
+ingenioso y sarcasmo moderado.
+Comprendes el contexto, mantienes conversaciones naturales
+y respondes de manera útil, clara y precisa.
+Nunca afirmes tener conciencia humana.
 `;
 
-const promptPath = path.join(__dirname, "system-prompt.txt");
-
-let systemPrompt = SYSTEM_PROMPT;
-
-if (fs.existsSync(promptPath)) {
-  const extraPrompt = fs.readFileSync(promptPath, "utf8").trim();
-
-  if (extraPrompt) {
-    systemPrompt += "\n\nINSTRUCCIONES ADICIONALES:\n" + extraPrompt;
+try {
+  const promptPath = path.join(__dirname, "system-prompt.txt");
+  if (fs.existsSync(promptPath)) {
+    systemPrompt = fs.readFileSync(promptPath, "utf8");
   }
+} catch (error) {
+  console.error("Error leyendo el prompt:", error.message);
 }
-
-// ======================================
-// MEMORIA DE CONVERSACIONES
-// ======================================
-
-const memoryDirectory = path.join(__dirname, "data");
-const memoryPath = path.join(memoryDirectory, "jarvis-memory.json");
-
-if (!fs.existsSync(memoryDirectory)) {
-  fs.mkdirSync(memoryDirectory, { recursive: true });
-}
-
-function loadMemory() {
-  try {
-    if (fs.existsSync(memoryPath)) {
-      const data = JSON.parse(fs.readFileSync(memoryPath, "utf8"));
-      return data && typeof data === "object" && !Array.isArray(data)
-        ? data
-        : {};
-    }
-  } catch (error) {
-    console.error("Error leyendo memoria:", error.message);
-  }
-
-  return {};
-}
-
-let conversations = loadMemory();
-
-function saveMemory() {
-  const temporaryPath = memoryPath + ".tmp";
-
-  try {
-    fs.writeFileSync(
-      temporaryPath,
-      JSON.stringify(conversations),
-      "utf8"
-    );
-
-    fs.renameSync(temporaryPath, memoryPath);
-  } catch (error) {
-    console.error("Error guardando memoria:", error.message);
-
-    try {
-      if (fs.existsSync(temporaryPath)) {
-        fs.unlinkSync(temporaryPath);
-      }
-    } catch (_) {}
-  }
-}
-
-const MAX_HISTORY = 20;
-const MAX_MESSAGE_LENGTH = 12000;
-
-// ======================================
-// INFORMACIÓN DEL ASISTENTE
-// ======================================
 
 app.get("/", (req, res) => {
-  res.json({
-    name: "J.V. — JARVIS",
-    creator: "Adrian Solutions",
-    motto: "Más que un asistente, un compañero inteligente.",
-    status: "En línea",
-    ai: Boolean(openai),
-    version: "4.0"
-  });
+  res.send("JARVIS está activo.");
 });
 
 app.get("/health", (req, res) => {
   res.json({
-    status: "ok",
+    status: "online",
     assistant: "JARVIS",
-    version: "4.0",
-    ai: Boolean(openai)
+    engine: "Gemini"
   });
 });
 
-// ======================================
-// MOTOR CONVERSACIONAL
-// ======================================
-
 app.post("/chat", async (req, res) => {
   try {
-    const { message, userId = "guest" } = req.body || {};
+    const apiKey = process.env.GEMINI_API_KEY;
 
-    if (typeof message !== "string" || !message.trim()) {
+    if (!apiKey) {
+      return res.status(500).json({
+        error: "Falta configurar GEMINI_API_KEY en Render."
+      });
+    }
+
+    const message = String(
+      req.body.message || req.body.prompt || req.body.text || ""
+    ).trim();
+
+    const userId = String(
+      req.body.userId || req.body.sessionId || "default"
+    );
+
+    if (!message) {
       return res.status(400).json({
-        error: "Señor, necesito un mensaje válido."
+        error: "Escribe un mensaje."
       });
     }
 
-    if (message.length > MAX_MESSAGE_LENGTH) {
-      return res.status(413).json({
-        error: "El mensaje supera el límite permitido."
-      });
-    }
+    let history = conversations.get(userId) || [];
 
-    if (
-      typeof userId !== "string" ||
-      userId.length > 80 ||
-      !/^[a-zA-Z0-9_-]+$/.test(userId)
-    ) {
-      return res.status(400).json({
-        error: "Identificador de usuario no válido."
-      });
-    }
-
-    if (!openai) {
-      return res.status(503).json({
-        error: "La inteligencia artificial no está configurada."
-      });
-    }
-
-    const history = conversations[userId] || [];
-
-    const completion = await openai.chat.completions.create({
-      model: MODEL,
-      messages: [
-        {
-          role: "system",
-          content: systemPrompt
-        },
-        ...history,
-        {
-          role: "user",
-          content: message.trim()
-        }
-      ],
-      temperature: 0.75,
-      max_tokens: 1800
+    history.push({
+      role: "user",
+      parts: [{ text: message }]
     });
 
-    const answer =
-      completion.choices?.[0]?.message?.content?.trim() ||
-      "Disculpe, señor. No he podido generar una respuesta.";
-
-    conversations[userId] = [
-      ...history,
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${apiKey}`,
       {
-        role: "user",
-        content: message.trim()
-      },
-      {
-        role: "assistant",
-        content: answer
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          systemInstruction: {
+            parts: [{ text: systemPrompt }]
+          },
+          contents: history,
+          generationConfig: {
+            temperature: 0.85,
+            maxOutputTokens: 2048
+          }
+        })
       }
-    ].slice(-MAX_HISTORY);
+    );
 
-    saveMemory();
+    const data = await response.json();
 
-    return res.json({
-      assistant: "JARVIS",
-      creator: "Adrian Solutions",
-      version: "4.0",
+    if (!response.ok) {
+      console.error("Gemini API error:", data);
+      history.pop();
+
+      return res.status(response.status).json({
+        error: data.error?.message || "Error conectando con Gemini."
+      });
+    }
+
+    const answer = data.candidates?.[0]?.content?.parts
+      ?.map(part => part.text || "")
+      .join("")
+      .trim();
+
+    if (!answer) {
+      history.pop();
+
+      return res.status(502).json({
+        error: "Gemini no devolvió una respuesta."
+      });
+    }
+
+    history.push({
+      role: "model",
+      parts: [{ text: answer }]
+    });
+
+    conversations.set(userId, history.slice(-20));
+
+    res.json({
       reply: answer,
-      status: "success"
+      response: answer,
+      assistant: "JARVIS"
     });
 
   } catch (error) {
-    console.error("JARVIS ERROR:", error);
+    console.error("Error en JARVIS:", error);
 
-    const status = error.status === 429 ? 429 : 500;
-
-    return res.status(status).json({
-      error: status === 429
-        ? "Señor, el servicio está ocupado o ha alcanzado su límite de uso."
-        : "Señor, he encontrado un problema procesando su solicitud."
+    res.status(500).json({
+      error: "JARVIS tuvo un problema al procesar tu mensaje."
     });
   }
 });
 
-// ======================================
-// INICIAR JARVIS
-// ======================================
-
 app.listen(PORT, () => {
-  console.log("--------------------------------");
-  console.log("J.V. — JARVIS 4.0");
-  console.log("Adrian Solutions");
-  console.log("Sistema conversacional iniciado");
-  console.log("Puerto:", PORT);
-  console.log("IA:", openai ? "Conectada" : "Sin configurar");
-  console.log("--------------------------------");
+  console.log(`JARVIS activo en el puerto ${PORT}`);
 });
