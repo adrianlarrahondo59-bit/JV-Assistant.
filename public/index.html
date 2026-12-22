@@ -1,0 +1,141 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#171717">
+<title>J.V. — JARVIS</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#171717;color:#f5f5f5;
+ font-family:Arial,sans-serif;height:100vh;
+ display:flex;flex-direction:column
+}
+header{
+ padding:20px;border-bottom:1px solid #333;
+ display:flex;align-items:center;gap:12px
+}
+.logo{
+ width:42px;height:42px;border:1px solid #777;
+ border-radius:50%;display:grid;place-items:center;
+ font-weight:bold;font-size:18px
+}
+h1{font-size:19px;margin:0}
+.sub{font-size:12px;color:#aaa;margin-top:4px}
+#messages{
+ flex:1;overflow-y:auto;padding:20px;
+ display:flex;flex-direction:column;gap:18px
+}
+.message{
+ max-width:85%;padding:14px 17px;
+ border-radius:17px;line-height:1.5;
+ white-space:pre-wrap;overflow-wrap:anywhere
+}
+.user{align-self:flex-end;background:#343434}
+.assistant{align-self:flex-start;background:#242424}
+.welcome{text-align:center;margin:auto;color:#ccc}
+.welcome h2{color:white}
+footer{padding:15px;border-top:1px solid #333}
+form{
+ max-width:850px;margin:auto;display:flex;gap:10px;
+ background:#292929;border:1px solid #444;
+ border-radius:25px;padding:8px
+}
+input{
+ flex:1;min-width:0;background:transparent;
+ border:0;outline:0;color:white;font-size:16px;
+ padding:10px
+}
+button{
+ border:0;border-radius:50%;width:43px;height:43px;
+ background:#eee;color:#111;font-size:19px;
+ cursor:pointer
+}
+button:disabled{opacity:.5}
+.note{text-align:center;color:#888;font-size:11px;margin-top:10px}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">J.V.</div>
+ <div>
+  <h1>J.V. — JARVIS</h1>
+  <div class="sub">Más que un asistente, un compañero inteligente.</div>
+ </div>
+</header>
+
+<main id="messages">
+ <div class="welcome" id="welcome">
+  <h2>En línea, señor.</h2>
+  ¿En qué puedo ayudarle hoy?
+ </div>
+</main>
+
+<footer>
+ <form id="chatForm">
+  <input id="messageInput" placeholder="Escriba a JARVIS..."
+   autocomplete="off" required>
+  <button id="sendButton" type="submit">↑</button>
+ </form>
+ <div class="note">J.V. — Adrian Solutions</div>
+</footer>
+
+<script>
+const form=document.getElementById("chatForm");
+const input=document.getElementById("messageInput");
+const messages=document.getElementById("messages");
+const sendButton=document.getElementById("sendButton");
+
+const userId="guest";
+
+function addMessage(text,type){
+ const welcome=document.getElementById("welcome");
+ if(welcome)welcome.remove();
+
+ const div=document.createElement("div");
+ div.className="message "+type;
+ div.textContent=text;
+ messages.appendChild(div);
+ messages.scrollTop=messages.scrollHeight;
+ return div;
+}
+
+form.addEventListener("submit",async(event)=>{
+ event.preventDefault();
+
+ const message=input.value.trim();
+ if(!message)return;
+
+ addMessage(message,"user");
+ input.value="";
+ sendButton.disabled=true;
+
+ const waiting=addMessage("Un momento, señor...","assistant");
+
+ try{
+  const response=await fetch("/chat",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({message,userId})
+  });
+
+  const data=await response.json();
+
+  if(!response.ok){
+   throw new Error(data.error||"No se pudo procesar el mensaje.");
+  }
+
+  waiting.textContent=data.reply||"No he recibido una respuesta.";
+ }catch(error){
+  waiting.textContent="Señor, no he podido conectar con el servidor: "+error.message;
+ }finally{
+  sendButton.disabled=false;
+  input.focus();
+  messages.scrollTop=messages.scrollHeight;
+ }
+});
+</script>
+</body>
+</html>
