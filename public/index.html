@@ -1,304 +1,371 @@
 
-<!DOCTYPE html>
-<html lang="es">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#212121">
-<title>J.V. — JARVIS</title>
-<style>
 :root {
-  --bg:#212121;
-  --panel:#171717;
-  --surface:#303030;
-  --text:#ececec;
-  --muted:#a1a1aa;
-  --border:#383838;
+  --bg: #212121;
+  --panel: #171717;
+  --surface: #303030;
+  --text: #ececec;
+  --muted: #a1a1aa;
+  --border: #383838;
 }
-*{box-sizing:border-box}
-body{
-  margin:0;background:var(--bg);color:var(--text);
-  font-family:Arial,Helvetica,sans-serif;
-  height:100dvh;overflow:hidden
+
+* {
+  box-sizing: border-box;
 }
-button,input{font:inherit}
-button{cursor:pointer;color:inherit}
-.app{display:flex;height:100dvh}
-.sidebar{
-  width:260px;background:var(--panel);
-  padding:15px;display:flex;flex-direction:column;
-  border-right:1px solid #292929;
-  transition:transform .2s
+
+html {
+  font-size: 100%;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
-.brand{display:flex;align-items:center;gap:10px;
-  padding:10px 5px 22px;font-weight:bold;font-size:17px}
-.logo{border:1px solid #777;border-radius:11px;
-  padding:9px;font-size:15px}
-.new-chat{
-  background:transparent;border:1px solid #454545;
-  border-radius:10px;padding:12px;text-align:left;
-  width:100%;margin-bottom:20px
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-size: 1rem;
+  line-height: 1.6;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
 }
-.new-chat:hover,.side-button:hover{background:#292929}
-.side-title{font-size:12px;color:var(--muted);
-  padding:8px 5px}
-.history{overflow:auto;flex:1}
-.side-button{
-  display:block;width:100%;padding:11px 9px;
-  background:transparent;border:0;border-radius:8px;
-  text-align:left;font-size:13px;white-space:nowrap;
-  overflow:hidden;text-overflow:ellipsis
+
+button, input, textarea {
+  font: inherit;
 }
-.profile{
-  border-top:1px solid var(--border);
-  padding:15px 5px 5px;font-size:13px
+
+button {
+  cursor: pointer;
+  color: inherit;
+  touch-action: manipulation;
 }
-.profile small{display:block;color:var(--muted);margin-top:5px}
-.main{flex:1;min-width:0;display:flex;flex-direction:column}
-.topbar{
-  height:60px;display:flex;align-items:center;
-  padding:0 20px;gap:14px;border-bottom:1px solid #303030
+
+.app {
+  display: flex;
+  height: 100%;
+  min-height: 0;
 }
-.menu{background:none;border:0;font-size:22px}
-.topname{font-weight:600}
-.status{font-size:12px;color:#aaa;margin-left:auto}
-.chat{
-  flex:1;overflow-y:auto;padding:30px 18px;
-  scroll-behavior:smooth
+
+.sidebar {
+  width: 260px;
+  flex-shrink: 0;
+  background: var(--panel);
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid #292929;
+  transition: transform .2s;
 }
-.welcome{
-  max-width:720px;margin:15vh auto 0;text-align:center
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 5px 22px;
+  font-weight: bold;
+  font-size: 1.0625rem;
 }
-.welcome h1{font-size:30px;font-weight:500}
-.welcome p{color:var(--muted)}
-.messages{max-width:790px;margin:auto}
-.message{
-  display:flex;gap:14px;margin:25px 0;
-  align-items:flex-start;line-height:1.7
+
+.logo {
+  border: 1px solid #777;
+  border-radius: 11px;
+  padding: 9px;
+  font-size: .9375rem;
 }
-.avatar{
-  flex-shrink:0;width:32px;height:32px;
-  border-radius:50%;display:grid;place-items:center;
-  background:#383838;font-size:12px;font-weight:bold
+
+.new-chat {
+  background: transparent;
+  border: 1px solid #454545;
+  border-radius: 10px;
+  padding: 12px;
+  text-align: left;
+  width: 100%;
+  margin-bottom: 20px;
 }
-.content{padding-top:4px;white-space:pre-wrap;
-  overflow-wrap:anywhere;min-width:0}
-.user .avatar{background:#555}
-.composer-area{padding:12px 18px 18px}
-.composer{
-  max-width:790px;margin:auto;background:var(--surface);
-  border:1px solid #484848;border-radius:25px;
-  display:flex;align-items:flex-end;padding:9px 10px 9px 17px;
-  gap:10px
+
+.new-chat:hover, .side-button:hover {
+  background: #292929;
 }
-.composer textarea{
-  flex:1;min-width:0;resize:none;max-height:150px;
-  border:0;outline:0;background:transparent;
-  color:white;font-size:15px;line-height:1.5;
-  padding:8px 0
+
+.side-title {
+  font-size: .8125rem;
+  color: var(--muted);
+  padding: 8px 5px;
 }
-.composer textarea::placeholder{color:#aaa}
-.send{
-  width:38px;height:38px;border:0;border-radius:50%;
-  background:#eee;color:#111;font-size:21px;
-  flex-shrink:0
+
+.history {
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
 }
-.send:disabled{opacity:.4}
-.hint{text-align:center;color:#888;font-size:11px;margin-top:10px}
-.mobile-overlay{display:none}
-@media(max-width:700px){
-  .sidebar{
-    position:fixed;z-index:5;top:0;bottom:0;left:0;
-    transform:translateX(-100%)
+
+.side-button {
+  display: block;
+  width: 100%;
+  padding: 11px 9px;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  text-align: left;
+  font-size: .875rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.profile {
+  border-top: 1px solid var(--border);
+  padding: 15px 5px 5px;
+  font-size: .875rem;
+}
+
+.profile small {
+  display: block;
+  color: var(--muted);
+  margin-top: 5px;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 14px;
+  border-bottom: 1px solid #303030;
+}
+
+.menu {
+  background: none;
+  border: 0;
+  font-size: 1.375rem;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.topname {
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+.status {
+  font-size: .8125rem;
+  color: #aaa;
+  margin-left: auto;
+}
+
+.chat {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 30px 18px;
+  scroll-behavior: smooth;
+  overscroll-behavior: contain;
+}
+
+.welcome {
+  max-width: 720px;
+  margin: 15vh auto 0;
+  text-align: center;
+}
+
+.welcome h1 {
+  font-size: clamp(1.4rem, 4vw, 1.875rem);
+  font-weight: 500;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.welcome p {
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+.messages {
+  max-width: 790px;
+  width: 100%;
+  margin: auto;
+}
+
+.message {
+  display: flex;
+  gap: 14px;
+  margin: 25px 0;
+  align-items: flex-start;
+  line-height: 1.75;
+  min-width: 0;
+}
+
+.avatar {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #383838;
+  font-size: .75rem;
+  font-weight: bold;
+}
+
+.content {
+  padding-top: 4px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  min-width: 0;
+  flex: 1;
+  font-size: 1rem;
+}
+
+.user .avatar {
+  background: #555;
+}
+
+.composer-area {
+  padding: 12px 18px 18px;
+  padding-bottom: max(18px, env(safe-area-inset-bottom));
+}
+
+.composer {
+  max-width: 790px;
+  width: 100%;
+  margin: auto;
+  background: var(--surface);
+  border: 1px solid #484848;
+  border-radius: 25px;
+  display: flex;
+  align-items: flex-end;
+  padding: 9px 10px 9px 17px;
+  gap: 10px;
+}
+
+.composer textarea {
+  flex: 1;
+  min-width: 0;
+  resize: none;
+  max-height: 150px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: white;
+  font-size: max(1rem, 16px);
+  line-height: 1.5;
+  padding: 8px 0;
+}
+
+.composer textarea::placeholder {
+  color: #aaa;
+}
+
+.send {
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  border: 0;
+  border-radius: 50%;
+  background: #eee;
+  color: #111;
+  font-size: 1.3125rem;
+  flex-shrink: 0;
+}
+
+.send:disabled {
+  opacity: .4;
+}
+
+.hint {
+  text-align: center;
+  color: #888;
+  font-size: .75rem;
+  line-height: 1.4;
+  margin-top: 10px;
+}
+
+.mobile-overlay {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .sidebar {
+    position: fixed;
+    z-index: 5;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: min(280px, 85vw);
+    transform: translateX(-100%);
   }
-  .sidebar.open{transform:translateX(0)}
-  .mobile-overlay.show{
-    display:block;position:fixed;inset:0;
-    z-index:4;background:#0009
+
+  .sidebar.open {
+    transform: translateX(0);
   }
-  .welcome h1{font-size:25px}
-  .chat{padding:20px 13px}
-  .composer-area{padding:10px}
-}
-</style>
-</head>
-<body>
-<div class="app">
-<aside class="sidebar" id="sidebar">
-  <div class="brand">
-    <div class="logo">J.V.</div>
-    JARVIS
-  </div>
-  <button class="new-chat" id="newChat">＋ Nuevo chat</button>
-  <div class="side-title">Conversaciones</div>
-  <div class="history" id="history"></div>
-  <div class="profile">
-    Adrian Solutions
-    <small>J.V. — Asistente inteligente</small>
-  </div>
-</aside>
 
-<div class="mobile-overlay" id="overlay"></div>
-
-<main class="main">
-  <header class="topbar">
-    <button class="menu" id="menu">☰</button>
-    <div class="topname">J.V. — JARVIS</div>
-    <div class="status">● En línea</div>
-  </header>
-
-  <section class="chat" id="chat">
-    <div class="welcome" id="welcome">
-      <h1>¿En qué puedo ayudarte hoy?</h1>
-      <p>Más que un asistente, un compañero inteligente.</p>
-    </div>
-    <div class="messages" id="messages"></div>
-  </section>
-
-  <footer class="composer-area">
-    <form class="composer" id="form">
-      <textarea id="input" rows="1"
-        placeholder="Escribe a JARVIS..." required></textarea>
-      <button class="send" id="send" type="submit">↑</button>
-    </form>
-    <div class="hint">J.V. puede cometer errores. Comprueba la información importante.</div>
-  </footer>
-</main>
-</div>
-
-<script>
-const chat=document.getElementById("chat");
-const messages=document.getElementById("messages");
-const welcome=document.getElementById("welcome");
-const input=document.getElementById("input");
-const form=document.getElementById("form");
-const send=document.getElementById("send");
-const historyBox=document.getElementById("history");
-const sidebar=document.getElementById("sidebar");
-const overlay=document.getElementById("overlay");
-
-let conversations=[];
-let currentId=null;
-
-function newConversation(){
-  currentId=Date.now().toString();
-  conversations.unshift({id:currentId,title:"Nuevo chat",items:[]});
-  renderHistory();
-  renderMessages();
-  input.focus();
-}
-
-function currentConversation(){
-  return conversations.find(c=>c.id===currentId);
-}
-
-function renderHistory(){
-  historyBox.innerHTML="";
-  conversations.forEach(c=>{
-    const b=document.createElement("button");
-    b.className="side-button";
-    b.textContent="◦ "+c.title;
-    b.onclick=()=>{
-      currentId=c.id;
-      renderMessages();
-      closeSidebar();
-    };
-    historyBox.appendChild(b);
-  });
-}
-
-function addMessage(text,type){
-  const row=document.createElement("div");
-  row.className="message "+type;
-  const avatar=document.createElement("div");
-  avatar.className="avatar";
-  avatar.textContent=type==="user"?"TÚ":"J.V.";
-  const content=document.createElement("div");
-  content.className="content";
-  content.textContent=text;
-  row.append(avatar,content);
-  messages.appendChild(row);
-  chat.scrollTop=chat.scrollHeight;
-  return content;
-}
-
-function renderMessages(){
-  messages.innerHTML="";
-  const c=currentConversation();
-  welcome.style.display=c&&c.items.length?"none":"block";
-  if(!c)return;
-  c.items.forEach(m=>addMessage(m.text,m.type));
-}
-
-form.addEventListener("submit",async e=>{
-  e.preventDefault();
-  const message=input.value.trim();
-  if(!message)return;
-
-  if(!currentId)newConversation();
-  const c=currentConversation();
-
-  c.items.push({text:message,type:"user"});
-  if(c.items.length===1)c.title=message.slice(0,35);
-  renderHistory();
-  renderMessages();
-
-  input.value="";
-  input.style.height="auto";
-  send.disabled=true;
-  const waiting=addMessage("Pensando, señor...","assistant");
-
-  try{
-    const response=await fetch("/chat",{
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({
-        message,
-        userId:"guest"
-      })
-    });
-    const data=await response.json();
-    if(!response.ok)throw new Error(data.error||"Error del servidor");
-
-    const answer=data.reply||"No he recibido respuesta.";
-    waiting.textContent=answer;
-    c.items.push({text:answer,type:"assistant"});
-  }catch(error){
-    waiting.textContent="Señor, no he podido conectar: "+error.message;
-    c.items.push({text:waiting.textContent,type:"assistant"});
-  }finally{
-    send.disabled=false;
-    input.focus();
-    chat.scrollTop=chat.scrollHeight;
+  .mobile-overlay.show {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 4;
+    background: #0009;
   }
-});
 
-input.addEventListener("input",()=>{
-  input.style.height="auto";
-  input.style.height=Math.min(input.scrollHeight,150)+"px";
-});
-input.addEventListener("keydown",e=>{
-  if(e.key==="Enter"&&!e.shiftKey){
-    e.preventDefault();
-    form.requestSubmit();
+  .topbar {
+    padding: 0 12px;
+    gap: 8px;
   }
-});
 
-document.getElementById("newChat").onclick=()=>{
-  newConversation();
-  closeSidebar();
-};
-document.getElementById("menu").onclick=()=>{
-  sidebar.classList.toggle("open");
-  overlay.classList.toggle("show");
-};
-function closeSidebar(){
-  sidebar.classList.remove("open");
-  overlay.classList.remove("show");
+  .topname {
+    font-size: .9375rem;
+  }
+
+  .status {
+    font-size: .75rem;
+  }
+
+  .welcome {
+    margin-top: 12vh;
+  }
+
+  .chat {
+    padding: 20px 13px;
+  }
+
+  .message {
+    gap: 10px;
+    margin: 20px 0;
+  }
+
+  .composer-area {
+    padding: 10px;
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
 }
-overlay.onclick=closeSidebar;
 
-newConversation();
-</script>
-</body>
-</html>
+@media (max-width: 360px) {
+  .avatar {
+    width: 28px;
+    height: 28px;
+    font-size: .6875rem;
+  }
+
+  .message {
+    gap: 8px;
+  }
+
+  .chat {
+    padding-left: 9px;
+    padding-right: 9px;
+  }
+
+  .composer {
+    padding-left: 12px;
+    gap: 7px;
+  }
+}
