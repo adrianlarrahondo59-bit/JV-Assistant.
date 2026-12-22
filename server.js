@@ -1,6 +1,9 @@
+
 const express = require("express");
 const cors = require("cors");
 require("dotenv").config();
+
+const { readMemory, addMemory } = require("./memory");
 
 const app = express();
 
@@ -17,7 +20,7 @@ app.get("/", (req, res) => {
 });
 
 app.post("/chat", async (req, res) => {
-  const { mensaje } = req.body;
+  const { mensaje, userId } = req.body;
 
   if (!mensaje || typeof mensaje !== "string") {
     return res.status(400).json({
@@ -25,9 +28,28 @@ app.post("/chat", async (req, res) => {
     });
   }
 
-  res.json({
-    respuesta: "Señor, recibí su mensaje. Mi conexión de inteligencia artificial todavía está pendiente."
-  });
+  if (!userId || typeof userId !== "string") {
+    return res.status(400).json({
+      error: "Se necesita identificar al usuario."
+    });
+  }
+
+  try {
+    addMemory(userId, mensaje);
+
+    const recuerdos = readMemory(userId);
+
+    res.json({
+      respuesta: "Señor, he recibido su mensaje y lo he guardado en mi memoria local.",
+      recuerdos: recuerdos
+    });
+  } catch (error) {
+    console.error("Error de memoria:", error);
+
+    res.status(500).json({
+      error: "No pude guardar el recuerdo."
+    });
+  }
 });
 
 const PORT = process.env.PORT || 3000;
