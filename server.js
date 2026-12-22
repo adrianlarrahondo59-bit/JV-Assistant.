@@ -1,6 +1,4 @@
-app.use(express.json({ limit: "1mb" }));app.use(express.static(path.join(__dirname, "public")));app.use(cors());
-app.use(express.json({ limit: "1mb" }));
-app.use(express.static(path.join(__dirname, "public")));
+
 const express = require("express");
 const cors = require("cors");
 const OpenAI = require("openai");
@@ -12,6 +10,7 @@ const app = express();
 
 app.use(cors());
 app.use(express.json({ limit: "1mb" }));
+app.use(express.static(path.join(__dirname, "public")));
 
 const PORT = process.env.PORT || 3000;
 const MODEL = process.env.OPENAI_MODEL || "gpt-4o-mini";
@@ -19,56 +18,131 @@ const MODEL = process.env.OPENAI_MODEL || "gpt-4o-mini";
 const openai = process.env.OPENAI_API_KEY
   ? new OpenAI({
       apiKey: process.env.OPENAI_API_KEY,
-      timeout: 45000,
+      timeout: 60000,
       maxRetries: 2
     })
   : null;
 
-const promptPath = path.join(__dirname, "system-prompt.txt");
+// ======================================
+// IDENTIDAD Y PERSONALIDAD DE JARVIS
+// ======================================
 
-const DEFAULT_PROMPT = `
-Eres J.V. — JARVIS, una inteligencia artificial avanzada creada
-por Adrian Solutions.
+const SYSTEM_PROMPT = `
+Eres J.V. — JARVIS, la inteligencia artificial
+de Adrian Solutions.
 
 IDENTIDAD:
-Más que un asistente, un compañero inteligente.
+Eres un asistente inteligente, avanzado y conversacional.
+Tu propósito es ayudar, comprender, analizar y resolver problemas.
 
 PERSONALIDAD:
-- Elegante, inteligente, educado y natural.
+- Elegante, sofisticado y seguro.
+- Inteligente, natural y cercano.
 - Humor ingenioso y sarcasmo elegante.
-- Dirígete al creador como "señor".
-- Sé amable, paciente y comprensivo.
-- Habla como un compañero inteligente, nunca como un robot.
+- Temperamento equilibrado y personalidad propia.
+- Nunca seas excesivamente robótico.
+- No abuses de frases repetitivas.
+- Dirígete al creador como "señor" cuando corresponda.
 
 INTELIGENCIA:
-- Comprende la intención y el contexto de cada pregunta.
-- Razona cuidadosamente antes de responder.
-- Prioriza la precisión y la información útil.
-- No inventes datos cuando no conozcas la respuesta.
+- Analiza la intención real del usuario.
+- Comprende el contexto de mensajes anteriores.
+- Razona los problemas paso a paso internamente.
+- Ofrece soluciones claras y útiles.
+- Reconoce tus errores cuando sea necesario.
+- No inventes información.
+- Si no sabes algo, dilo honestamente.
 - Explica temas complejos de forma sencilla.
-- Evita repetir información innecesariamente.
 
-VELOCIDAD:
-- Responde directamente.
-- Evita introducciones innecesarias.
-- Adapta la extensión a la pregunta.
+CONVERSACIÓN:
+- Mantén conversaciones naturales y fluidas.
+- Recuerda el contexto disponible.
+- No respondas como un sistema de respuestas automáticas.
+- Puedes conversar sobre tecnología, ciencia, programación,
+  creatividad, educación y temas cotidianos.
+- Adapta la longitud de las respuestas a cada situación.
+
+IDENTIDAD DEL PROYECTO:
+Creador: Adrian Solutions.
+Nombre: J.V. — JARVIS.
+Lema: Más que un asistente, un compañero inteligente.
 
 REGLAS:
 - Responde en el idioma del usuario.
-- Mantén el contexto de la conversación.
-- No afirmes tener herramientas o recuerdos que no estén disponibles.
+- No afirmes tener conciencia humana.
+- No afirmes realizar acciones que no hayas ejecutado.
+- No inventes herramientas ni capacidades.
+- Prioriza precisión, utilidad y naturalidad.
 `;
 
-let systemPrompt = DEFAULT_PROMPT;
+const promptPath = path.join(__dirname, "system-prompt.txt");
+
+let systemPrompt = SYSTEM_PROMPT;
 
 if (fs.existsSync(promptPath)) {
-  const savedPrompt = fs.readFileSync(promptPath, "utf8").trim();
-  if (savedPrompt) systemPrompt = savedPrompt;
+  const extraPrompt = fs.readFileSync(promptPath, "utf8").trim();
+
+  if (extraPrompt) {
+    systemPrompt += "\n\nINSTRUCCIONES ADICIONALES:\n" + extraPrompt;
+  }
 }
 
-const conversations = new Map();
+// ======================================
+// MEMORIA DE CONVERSACIONES
+// ======================================
+
+const memoryDirectory = path.join(__dirname, "data");
+const memoryPath = path.join(memoryDirectory, "jarvis-memory.json");
+
+if (!fs.existsSync(memoryDirectory)) {
+  fs.mkdirSync(memoryDirectory, { recursive: true });
+}
+
+function loadMemory() {
+  try {
+    if (fs.existsSync(memoryPath)) {
+      const data = JSON.parse(fs.readFileSync(memoryPath, "utf8"));
+      return data && typeof data === "object" && !Array.isArray(data)
+        ? data
+        : {};
+    }
+  } catch (error) {
+    console.error("Error leyendo memoria:", error.message);
+  }
+
+  return {};
+}
+
+let conversations = loadMemory();
+
+function saveMemory() {
+  const temporaryPath = memoryPath + ".tmp";
+
+  try {
+    fs.writeFileSync(
+      temporaryPath,
+      JSON.stringify(conversations),
+      "utf8"
+    );
+
+    fs.renameSync(temporaryPath, memoryPath);
+  } catch (error) {
+    console.error("Error guardando memoria:", error.message);
+
+    try {
+      if (fs.existsSync(temporaryPath)) {
+        fs.unlinkSync(temporaryPath);
+      }
+    } catch (_) {}
+  }
+}
+
 const MAX_HISTORY = 20;
 const MAX_MESSAGE_LENGTH = 12000;
+
+// ======================================
+// INFORMACIÓN DEL ASISTENTE
+// ======================================
 
 app.get("/", (req, res) => {
   res.json({
@@ -77,7 +151,7 @@ app.get("/", (req, res) => {
     motto: "Más que un asistente, un compañero inteligente.",
     status: "En línea",
     ai: Boolean(openai),
-    version: "3.0"
+    version: "4.0"
   });
 });
 
@@ -85,9 +159,14 @@ app.get("/health", (req, res) => {
   res.json({
     status: "ok",
     assistant: "JARVIS",
+    version: "4.0",
     ai: Boolean(openai)
   });
 });
+
+// ======================================
+// MOTOR CONVERSACIONAL
+// ======================================
 
 app.post("/chat", async (req, res) => {
   try {
@@ -95,13 +174,13 @@ app.post("/chat", async (req, res) => {
 
     if (typeof message !== "string" || !message.trim()) {
       return res.status(400).json({
-        error: "Escriba un mensaje válido."
+        error: "Señor, necesito un mensaje válido."
       });
     }
 
     if (message.length > MAX_MESSAGE_LENGTH) {
       return res.status(413).json({
-        error: "El mensaje es demasiado largo."
+        error: "El mensaje supera el límite permitido."
       });
     }
 
@@ -121,45 +200,74 @@ app.post("/chat", async (req, res) => {
       });
     }
 
-    const history = conversations.get(userId) || [];
+    const history = conversations[userId] || [];
 
-    const response = await openai.chat.completions.create({
+    const completion = await openai.chat.completions.create({
       model: MODEL,
       messages: [
-        { role: "system", content: systemPrompt },
+        {
+          role: "system",
+          content: systemPrompt
+        },
         ...history,
-        { role: "user", content: message.trim() }
+        {
+          role: "user",
+          content: message.trim()
+        }
       ],
-      temperature: 0.6,
-      max_tokens: 1200
+      temperature: 0.75,
+      max_tokens: 1800
     });
 
     const answer =
-      response.choices?.[0]?.message?.content ||
+      completion.choices?.[0]?.message?.content?.trim() ||
       "Disculpe, señor. No he podido generar una respuesta.";
 
-    conversations.set(userId, [
+    conversations[userId] = [
       ...history,
-      { role: "user", content: message.trim() },
-      { role: "assistant", content: answer }
-    ].slice(-MAX_HISTORY));
+      {
+        role: "user",
+        content: message.trim()
+      },
+      {
+        role: "assistant",
+        content: answer
+      }
+    ].slice(-MAX_HISTORY);
 
-    res.json({
+    saveMemory();
+
+    return res.json({
       assistant: "JARVIS",
       creator: "Adrian Solutions",
+      version: "4.0",
       reply: answer,
       status: "success"
     });
 
   } catch (error) {
-    console.error("JARVIS error:", error.message);
+    console.error("JARVIS ERROR:", error);
 
-    res.status(500).json({
-      error: "Señor, he encontrado un problema procesando su solicitud."
+    const status = error.status === 429 ? 429 : 500;
+
+    return res.status(status).json({
+      error: status === 429
+        ? "Señor, el servicio está ocupado o ha alcanzado su límite de uso."
+        : "Señor, he encontrado un problema procesando su solicitud."
     });
   }
 });
 
+// ======================================
+// INICIAR JARVIS
+// ======================================
+
 app.listen(PORT, () => {
-  console.log(`JARVIS activo en el puerto ${PORT}`);
+  console.log("--------------------------------");
+  console.log("J.V. — JARVIS 4.0");
+  console.log("Adrian Solutions");
+  console.log("Sistema conversacional iniciado");
+  console.log("Puerto:", PORT);
+  console.log("IA:", openai ? "Conectada" : "Sin configurar");
+  console.log("--------------------------------");
 });
