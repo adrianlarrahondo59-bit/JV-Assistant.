@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -7,627 +6,197 @@
 <meta name="theme-color" content="#212121">
 <meta name="description" content="J.V. - JARVIS, asistente inteligente de Adrian Solutions.">
 <title>J.V. — JARVIS</title>
-
 <style>
-:root {
-  --bg: #212121;
-  --panel: #171717;
-  --surface: #303030;
-  --text: #ececec;
-  --muted: #a1a1aa;
-  --border: #383838;
+:root{--bg:#212121;--panel:#171717;--surface:#303030;--text:#ececec;--muted:#a1a1aa;--border:#383838;--user-bubble:#2878d0;--assistant-bubble:#3a3a3a;--bubble-text:#fff}
+*{box-sizing:border-box}
+html{font-size:100%;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;font-size:1rem;line-height:1.6;height:100vh;height:100dvh;overflow:hidden}
+button,input,textarea{font:inherit}button{cursor:pointer;color:inherit;touch-action:manipulation}
+.app{display:flex;height:100%;min-height:0}
+.sidebar{width:260px;flex-shrink:0;background:var(--panel);padding:15px;display:flex;flex-direction:column;border-right:1px solid #292929;transition:transform .2s}
+.brand{display:flex;align-items:center;gap:10px;padding:10px 5px 22px;font-weight:bold;font-size:1.0625rem}
+.logo{border:1px solid #777;border-radius:11px;padding:9px;font-size:.9375rem}
+.new-chat{background:transparent;border:1px solid #454545;border-radius:10px;padding:12px;text-align:left;width:100%;margin-bottom:20px}
+.new-chat:hover,.side-button:hover{background:#292929}
+.side-title{font-size:.8125rem;color:var(--muted);padding:8px 5px}
+.history{overflow:auto;flex:1;min-height:0}
+.side-button{display:block;width:100%;padding:11px 9px;background:transparent;border:0;border-radius:8px;text-align:left;font-size:.875rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.profile{border-top:1px solid var(--border);padding:15px 5px 5px;font-size:.875rem}
+.profile small{display:block;color:var(--muted);margin-top:5px}
+.main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
+.topbar{min-height:60px;display:flex;align-items:center;padding:0 20px;gap:14px;border-bottom:1px solid #303030}
+.menu{background:none;border:0;font-size:1.375rem;min-width:44px;min-height:44px}
+.topname{font-weight:600;font-size:1rem}.status{font-size:.8125rem;color:#aaa;margin-left:auto}
+.chat{flex:1;min-height:0;overflow-y:auto;padding:30px 18px;scroll-behavior:smooth;overscroll-behavior:contain}
+.welcome{max-width:720px;margin:15vh auto 0;text-align:center}
+.welcome h1{font-size:clamp(1.4rem,4vw,1.875rem);font-weight:500;line-height:1.3;overflow-wrap:anywhere}
+.welcome p{color:var(--muted);font-size:1rem}
+.messages{max-width:850px;width:100%;margin:auto;display:flex;flex-direction:column;gap:18px}
+.message{display:flex;width:100%;margin:0;align-items:flex-start;min-width:0}
+.message.user{justify-content:flex-end}
+.message.assistant{justify-content:flex-start}
+.bubble{max-width:min(78%,680px);padding:11px 16px;border-radius:20px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;min-width:0;font-size:1rem}
+.assistant .bubble{background:var(--assistant-bubble);color:#f1f1f1;border-top-left-radius:6px}
+.user .bubble{background:var(--user-bubble);color:var(--bubble-text);border-top-right-radius:6px}
+.bubble img,.bubble video{display:block;max-width:100%;max-height:260px;border-radius:12px;margin-top:8px}
+.composer-area{padding:12px 18px 18px;padding-bottom:max(18px,env(safe-area-inset-bottom))}
+.composer-wrap{max-width:850px;width:100%;margin:auto;position:relative}
+.composer{background:var(--surface);border:1px solid #484848;border-radius:26px;display:flex;align-items:flex-end;padding:8px 9px;gap:8px}
+.composer textarea{flex:1;min-width:0;resize:none;max-height:150px;border:0;outline:0;background:transparent;color:white;font-size:max(1rem,16px);line-height:1.5;padding:8px 2px}
+.composer textarea::placeholder{color:#aaa}
+.circle-btn{width:42px;height:42px;min-width:42px;border:0;border-radius:50%;background:#454545;color:#fff;display:grid;place-items:center;font-size:1.25rem;flex-shrink:0}
+.circle-btn:hover{background:#555}
+.send{background:#eee;color:#111;font-size:1.35rem}
+.send:disabled{opacity:.4;cursor:wait}
+.hint{text-align:center;color:#888;font-size:.75rem;line-height:1.4;margin-top:10px}
+.plus-menu{display:none;position:absolute;left:0;bottom:66px;z-index:10;width:min(260px,85vw);padding:8px;background:#292929;border:1px solid #484848;border-radius:16px;box-shadow:0 10px 35px #0008}
+.plus-menu.open{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.menu-action{border:0;background:transparent;text-align:left;padding:11px 9px;border-radius:10px;font-size:.9rem}
+.menu-action:hover{background:#414141}
+.settings{position:relative}
+.palette-panel{display:none;position:absolute;right:0;top:50px;z-index:12;background:#292929;border:1px solid #484848;border-radius:14px;padding:12px;width:220px;box-shadow:0 10px 35px #0008}
+.palette-panel.open{display:block}
+.palette-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:10px}
+.swatch{border:2px solid #777;border-radius:9px;height:34px;position:relative}
+.swatch.selected:after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;color:white;text-shadow:0 1px 4px #000;font-weight:bold}
+.small-label{font-size:.8rem;color:#bbb}
+.overlay{display:none;position:fixed;inset:0;background:#000b;z-index:30;align-items:center;justify-content:center;padding:16px}
+.overlay.show{display:flex}
+.dialog{width:min(520px,100%);max-height:90dvh;overflow:auto;background:#242424;border:1px solid #555;border-radius:18px;padding:16px}
+.dialog-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.dialog-head button{background:transparent;border:0;font-size:1.3rem}
+#drawCanvas{width:100%;height:300px;background:#fff;border-radius:12px;touch-action:none}
+.dialog-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
+.dialog-actions button{border:0;border-radius:10px;padding:9px 13px;background:#444}
+.recording{color:#ff7777}
+.mobile-overlay{display:none}
+@media(max-width:700px){
+.sidebar{position:fixed;z-index:20;top:0;bottom:0;left:0;width:min(280px,85vw);transform:translateX(-100%)}
+.sidebar.open{transform:translateX(0)}
+.mobile-overlay.show{display:block;position:fixed;inset:0;z-index:19;background:#0009}
+.topbar{padding:0 12px;gap:8px}.topname{font-size:.9375rem}.status{font-size:.75rem}
+.welcome{margin-top:12vh}.chat{padding:20px 13px}
+.bubble{max-width:86%;padding:10px 13px;font-size:.96rem}
+.composer-area{padding:10px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
 }
-
-* {
-  box-sizing: border-box;
-}
-
-html {
-  font-size: 100%;
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
-}
-
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--text);
-  font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
-  font-size: 1rem;
-  line-height: 1.6;
-  height: 100vh;
-  height: 100dvh;
-  overflow: hidden;
-}
-
-button, input, textarea {
-  font: inherit;
-}
-
-button {
-  cursor: pointer;
-  color: inherit;
-  touch-action: manipulation;
-}
-
-.app {
-  display: flex;
-  height: 100%;
-  min-height: 0;
-}
-
-.sidebar {
-  width: 260px;
-  flex-shrink: 0;
-  background: var(--panel);
-  padding: 15px;
-  display: flex;
-  flex-direction: column;
-  border-right: 1px solid #292929;
-  transition: transform .2s;
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 5px 22px;
-  font-weight: bold;
-  font-size: 1.0625rem;
-}
-
-.logo {
-  border: 1px solid #777;
-  border-radius: 11px;
-  padding: 9px;
-  font-size: .9375rem;
-}
-
-.new-chat {
-  background: transparent;
-  border: 1px solid #454545;
-  border-radius: 10px;
-  padding: 12px;
-  text-align: left;
-  width: 100%;
-  margin-bottom: 20px;
-}
-
-.new-chat:hover,
-.side-button:hover {
-  background: #292929;
-}
-
-.side-title {
-  font-size: .8125rem;
-  color: var(--muted);
-  padding: 8px 5px;
-}
-
-.history {
-  overflow: auto;
-  flex: 1;
-  min-height: 0;
-}
-
-.side-button {
-  display: block;
-  width: 100%;
-  padding: 11px 9px;
-  background: transparent;
-  border: 0;
-  border-radius: 8px;
-  text-align: left;
-  font-size: .875rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.profile {
-  border-top: 1px solid var(--border);
-  padding: 15px 5px 5px;
-  font-size: .875rem;
-}
-
-.profile small {
-  display: block;
-  color: var(--muted);
-  margin-top: 5px;
-}
-
-.main {
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.topbar {
-  min-height: 60px;
-  display: flex;
-  align-items: center;
-  padding: 0 20px;
-  gap: 14px;
-  border-bottom: 1px solid #303030;
-}
-
-.menu {
-  background: none;
-  border: 0;
-  font-size: 1.375rem;
-  min-width: 44px;
-  min-height: 44px;
-}
-
-.topname {
-  font-weight: 600;
-  font-size: 1rem;
-}
-
-.status {
-  font-size: .8125rem;
-  color: #aaa;
-  margin-left: auto;
-}
-
-.chat {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 30px 18px;
-  scroll-behavior: smooth;
-  overscroll-behavior: contain;
-}
-
-.welcome {
-  max-width: 720px;
-  margin: 15vh auto 0;
-  text-align: center;
-}
-
-.welcome h1 {
-  font-size: clamp(1.4rem, 4vw, 1.875rem);
-  font-weight: 500;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-}
-
-.welcome p {
-  color: var(--muted);
-  font-size: 1rem;
-}
-
-.messages {
-  max-width: 790px;
-  width: 100%;
-  margin: auto;
-}
-
-.message {
-  display: flex;
-  gap: 14px;
-  margin: 25px 0;
-  align-items: flex-start;
-  line-height: 1.75;
-  min-width: 0;
-}
-
-.avatar {
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: #383838;
-  font-size: .75rem;
-  font-weight: bold;
-}
-
-.content {
-  padding-top: 4px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  word-break: normal;
-  min-width: 0;
-  flex: 1;
-  font-size: 1rem;
-}
-
-.user .avatar {
-  background: #555;
-}
-
-.composer-area {
-  padding: 12px 18px 18px;
-  padding-bottom: max(18px, env(safe-area-inset-bottom));
-}
-
-.composer {
-  max-width: 790px;
-  width: 100%;
-  margin: auto;
-  background: var(--surface);
-  border: 1px solid #484848;
-  border-radius: 25px;
-  display: flex;
-  align-items: flex-end;
-  padding: 9px 10px 9px 17px;
-  gap: 10px;
-}
-
-.composer textarea {
-  flex: 1;
-  min-width: 0;
-  resize: none;
-  max-height: 150px;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: white;
-  font-size: max(1rem, 16px);
-  line-height: 1.5;
-  padding: 8px 0;
-}
-
-.composer textarea::placeholder {
-  color: #aaa;
-}
-
-.send {
-  width: 42px;
-  height: 42px;
-  min-width: 42px;
-  border: 0;
-  border-radius: 50%;
-  background: #eee;
-  color: #111;
-  font-size: 1.3125rem;
-  flex-shrink: 0;
-}
-
-.send:disabled {
-  opacity: .4;
-}
-
-.hint {
-  text-align: center;
-  color: #888;
-  font-size: .75rem;
-  line-height: 1.4;
-  margin-top: 10px;
-}
-
-.mobile-overlay {
-  display: none;
-}
-
-@media (max-width: 700px) {
-  .sidebar {
-    position: fixed;
-    z-index: 5;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: min(280px, 85vw);
-    transform: translateX(-100%);
-  }
-
-  .sidebar.open {
-    transform: translateX(0);
-  }
-
-  .mobile-overlay.show {
-    display: block;
-    position: fixed;
-    inset: 0;
-    z-index: 4;
-    background: #0009;
-  }
-
-  .topbar {
-    padding: 0 12px;
-    gap: 8px;
-  }
-
-  .topname {
-    font-size: .9375rem;
-  }
-
-  .status {
-    font-size: .75rem;
-  }
-
-  .welcome {
-    margin-top: 12vh;
-  }
-
-  .chat {
-    padding: 20px 13px;
-  }
-
-  .message {
-    gap: 10px;
-    margin: 20px 0;
-  }
-
-  .composer-area {
-    padding: 10px;
-    padding-bottom: max(10px, env(safe-area-inset-bottom));
-  }
-}
-
-@media (max-width: 360px) {
-  .avatar {
-    width: 28px;
-    height: 28px;
-    font-size: .6875rem;
-  }
-
-  .message {
-    gap: 8px;
-  }
-
-  .chat {
-    padding-left: 9px;
-    padding-right: 9px;
-  }
-
-  .composer {
-    padding-left: 12px;
-    gap: 7px;
-  }
-}
+@media(max-width:360px){.chat{padding-left:9px;padding-right:9px}.bubble{max-width:90%;padding:9px 11px}.circle-btn{width:39px;height:39px;min-width:39px}.composer{gap:5px}}
 </style>
 </head>
-
 <body>
 <div class="app">
-
 <aside class="sidebar" id="sidebar">
-  <div class="brand">
-    <div class="logo">J.V.</div>
-    JARVIS
-  </div>
-
+  <div class="brand"><div class="logo">J.V.</div>JARVIS</div>
   <button class="new-chat" id="newChat">＋ Nuevo chat</button>
-
   <div class="side-title">Conversaciones</div>
   <div class="history" id="history"></div>
-
-  <div class="profile">
-    Adrian Solutions
-    <small>J.V. — Asistente inteligente</small>
-  </div>
+  <div class="profile">Adrian Solutions<small>J.V. — Asistente inteligente</small></div>
 </aside>
-
 <div class="mobile-overlay" id="overlay"></div>
-
 <main class="main">
-
-  <header class="topbar">
-    <button class="menu" id="menu" aria-label="Abrir menú">☰</button>
-    <div class="topname">J.V. — JARVIS</div>
-    <div class="status">● En línea</div>
-  </header>
-
-  <section class="chat" id="chat">
-    <div class="welcome" id="welcome">
-      <h1>¿En qué puedo ayudarte hoy?</h1>
-      <p>Más que un asistente, un compañero inteligente.</p>
+<header class="topbar">
+  <button class="menu" id="menu" aria-label="Abrir menú">☰</button>
+  <div class="topname">J.V. — JARVIS</div>
+  <div class="status">● En línea</div>
+  <div class="settings">
+    <button class="circle-btn" id="paletteToggle" aria-label="Color de burbujas" title="Color de burbujas">◐</button>
+    <div class="palette-panel" id="palettePanel">
+      <div><strong>Color de tus burbujas</strong></div>
+      <div class="small-label">Elige uno de los nueve colores.</div>
+      <div class="palette-grid" id="paletteGrid"></div>
     </div>
-
-    <div class="messages" id="messages"></div>
-  </section>
-
-  <footer class="composer-area">
+  </div>
+</header>
+<section class="chat" id="chat">
+  <div class="welcome" id="welcome"><h1>¿En qué puedo ayudarte hoy?</h1><p>Más que un asistente, un compañero inteligente.</p></div>
+  <div class="messages" id="messages"></div>
+</section>
+<footer class="composer-area">
+  <div class="composer-wrap">
+    <div class="plus-menu" id="plusMenu">
+      <button class="menu-action" id="galleryBtn">▧ Galería</button>
+      <button class="menu-action" id="cameraBtn">▣ Foto / cámara</button>
+      <button class="menu-action" id="stickerBtn">☺ Pegatinas</button>
+      <button class="menu-action" id="drawBtn">✎ Dibujar</button>
+    </div>
     <form class="composer" id="form">
-      <textarea
-        id="input"
-        rows="1"
-        placeholder="Escribe a JARVIS..."
-        aria-label="Escribe tu mensaje"
-        required
-      ></textarea>
-
-      <button class="send" id="send" type="submit" aria-label="Enviar mensaje">↑</button>
+      <button class="circle-btn" type="button" id="plusBtn" aria-label="Adjuntar" title="Adjuntar">＋</button>
+      <textarea id="input" rows="1" placeholder="Escribe a JARVIS..." aria-label="Escribe tu mensaje"></textarea>
+      <button class="circle-btn" type="button" id="micBtn" aria-label="Dictar mensaje" title="Dictar mensaje">🎙</button>
+      <button class="circle-btn send" id="send" type="submit" aria-label="Enviar mensaje" title="Enviar">↑</button>
     </form>
-
-    <div class="hint">
-      J.V. puede cometer errores. Comprueba la información importante.
-    </div>
-  </footer>
-
+    <input id="galleryInput" type="file" accept="image/*,video/*" multiple hidden>
+    <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
+    <div class="hint">J.V. puede cometer errores. Comprueba la información importante.</div>
+  </div>
+</footer>
 </main>
 </div>
 
+<div class="overlay" id="drawOverlay">
+  <div class="dialog">
+    <div class="dialog-head"><strong>Dibujar</strong><button id="closeDraw" aria-label="Cerrar">×</button></div>
+    <canvas id="drawCanvas" width="900" height="540"></canvas>
+    <div class="dialog-actions"><button id="clearDraw">Limpiar</button><button id="useDrawing">Adjuntar dibujo</button></div>
+  </div>
+</div>
+<div class="overlay" id="stickerOverlay">
+  <div class="dialog">
+    <div class="dialog-head"><strong>Elegir pegatina</strong><button id="closeStickers" aria-label="Cerrar">×</button></div>
+    <div id="stickers" style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px"></div>
+  </div>
+</div>
 <script>
-const chat = document.getElementById("chat");
-const messages = document.getElementById("messages");
-const welcome = document.getElementById("welcome");
-const input = document.getElementById("input");
-const form = document.getElementById("form");
-const send = document.getElementById("send");
-const historyBox = document.getElementById("history");
-const sidebar = document.getElementById("sidebar");
-const overlay = document.getElementById("overlay");
-
-let conversations = [];
-let currentId = null;
-
-function newConversation() {
-  currentId = Date.now().toString();
-
-  conversations.unshift({
-    id: currentId,
-    title: "Nuevo chat",
-    items: []
-  });
-
-  renderHistory();
-  renderMessages();
-  input.focus();
-}
-
-function currentConversation() {
-  return conversations.find(c => c.id === currentId);
-}
-
-function renderHistory() {
-  historyBox.innerHTML = "";
-
-  conversations.forEach(c => {
-    const b = document.createElement("button");
-    b.className = "side-button";
-    b.textContent = "◦ " + c.title;
-
-    b.onclick = () => {
-      currentId = c.id;
-      renderMessages();
-      closeSidebar();
-    };
-
-    historyBox.appendChild(b);
-  });
-}
-
-function addMessage(text, type) {
-  const row = document.createElement("div");
-  row.className = "message " + type;
-
-  const avatar = document.createElement("div");
-  avatar.className = "avatar";
-  avatar.textContent = type === "user" ? "TÚ" : "J.V.";
-
-  const content = document.createElement("div");
-  content.className = "content";
-  content.textContent = text;
-
-  row.append(avatar, content);
-  messages.appendChild(row);
-
-  chat.scrollTop = chat.scrollHeight;
-
-  return content;
-}
-
-function renderMessages() {
-  messages.innerHTML = "";
-
-  const c = currentConversation();
-
-  welcome.style.display = c && c.items.length ? "none" : "block";
-
-  if (!c) return;
-
-  c.items.forEach(m => addMessage(m.text, m.type));
-}
-
-form.addEventListener("submit", async e => {
-  e.preventDefault();
-
-  const message = input.value.trim();
-  if (!message) return;
-
-  if (!currentId) newConversation();
-
-  const c = currentConversation();
-
-  c.items.push({
-    text: message,
-    type: "user"
-  });
-
-  if (c.items.length === 1) {
-    c.title = message.slice(0, 35);
-  }
-
-  renderHistory();
-  renderMessages();
-
-  input.value = "";
-  input.style.height = "auto";
-  send.disabled = true;
-
-  const waiting = addMessage("Pensando, señor...", "assistant");
-
-  try {
-    const response = await fetch("/chat", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        message,
-        userId: "guest"
-      })
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.error || "Error del servidor");
-    }
-
-    const answer = data.reply || "No he recibido respuesta.";
-
-    waiting.textContent = answer;
-
-    c.items.push({
-      text: answer,
-      type: "assistant"
-    });
-
-  } catch (error) {
-    waiting.textContent =
-      "Señor, no he podido conectar: " + error.message;
-
-    c.items.push({
-      text: waiting.textContent,
-      type: "assistant"
-    });
-
-  } finally {
-    send.disabled = false;
-    input.focus();
-    chat.scrollTop = chat.scrollHeight;
-  }
-});
-
-input.addEventListener("input", () => {
-  input.style.height = "auto";
-  input.style.height =
-    Math.min(input.scrollHeight, 150) + "px";
-});
-
-input.addEventListener("keydown", e => {
-  if (e.key === "Enter" && !e.shiftKey) {
-    e.preventDefault();
-    form.requestSubmit();
-  }
-});
-
-document.getElementById("newChat").onclick = () => {
-  newConversation();
-  closeSidebar();
-};
-
-document.getElementById("menu").onclick = () => {
-  sidebar.classList.toggle("open");
-  overlay.classList.toggle("show");
-};
-
-function closeSidebar() {
-  sidebar.classList.remove("open");
-  overlay.classList.remove("show");
-}
-
-overlay.onclick = closeSidebar;
-
+const chat=document.getElementById("chat"),messages=document.getElementById("messages"),welcome=document.getElementById("welcome"),input=document.getElementById("input"),form=document.getElementById("form"),send=document.getElementById("send"),historyBox=document.getElementById("history"),sidebar=document.getElementById("sidebar"),overlay=document.getElementById("overlay");
+const plusMenu=document.getElementById("plusMenu"),palettePanel=document.getElementById("palettePanel");
+let conversations=[],currentId=null,attachments=[],activeRequests=0,recorder=null,audioChunks=[];
+const palette=[{name:"Negro",color:"#111111"},{name:"Gris",color:"#777777"},{name:"Blanco",color:"#ffffff",text:"#171717"},{name:"Rosado",color:"#e88baf",text:"#24131b"},{name:"Rojo",color:"#d93636"},{name:"Azul",color:"#2878d0"},{name:"Dorado",color:"#c69b36",text:"#211a0a"},{name:"Amarillo",color:"#e8cc36",text:"#211f0a"},{name:"Morado",color:"#8654bd"}];
+let selectedColor=localStorage.getItem("jvBubbleColor")||"#2878d0";
+function applyColor(){const p=palette.find(x=>x.color===selectedColor)||palette[5];document.documentElement.style.setProperty("--user-bubble",p.color);document.documentElement.style.setProperty("--bubble-text",p.text||"#fff");}
+function buildPalette(){const grid=document.getElementById("paletteGrid");grid.innerHTML="";palette.forEach(p=>{const b=document.createElement("button");b.className="swatch"+(p.color===selectedColor?" selected":"");b.style.background=p.color;b.title=p.name;b.setAttribute("aria-label",p.name);b.onclick=()=>{selectedColor=p.color;localStorage.setItem("jvBubbleColor",selectedColor);applyColor();buildPalette();};grid.appendChild(b);});}
+applyColor();buildPalette();
+function newConversation(){currentId=Date.now().toString()+Math.random().toString(16).slice(2);conversations.unshift({id:currentId,title:"Nuevo chat",items:[]});renderHistory();renderMessages();input.focus();}
+function currentConversation(){return conversations.find(c=>c.id===currentId);}
+function renderHistory(){historyBox.innerHTML="";conversations.forEach(c=>{const b=document.createElement("button");b.className="side-button";b.textContent="◦ "+c.title;b.onclick=()=>{currentId=c.id;renderMessages();closeSidebar();};historyBox.appendChild(b);});}
+function scrollBottom(){chat.scrollTop=chat.scrollHeight;}
+function addMessage(text,type,files=[]){const row=document.createElement("div");row.className="message "+type;const bubble=document.createElement("div");bubble.className="bubble";bubble.textContent=text;files.forEach(f=>{const url=URL.createObjectURL(f);let el;if(f.type.startsWith("video/")){el=document.createElement("video");el.controls=true;}else{el=document.createElement("img");el.alt="Archivo adjunto";}el.src=url;bubble.appendChild(el);});row.appendChild(bubble);messages.appendChild(row);scrollBottom();return bubble;}
+function renderMessages(){messages.innerHTML="";const c=currentConversation();welcome.style.display=c&&c.items.length?"none":"block";if(!c)return;c.items.forEach(m=>addMessage(m.text,m.type,m.files||[]));}
+function closeSidebar(){sidebar.classList.remove("open");overlay.classList.remove("show");}
+function addFiles(fileList){const files=Array.from(fileList||[]);if(!files.length)return;attachments.push(...files);input.placeholder=attachments.length+" archivo(s) adjunto(s) · Escribe un mensaje...";plusMenu.classList.remove("open");}
+document.getElementById("galleryBtn").onclick=()=>document.getElementById("galleryInput").click();
+document.getElementById("cameraBtn").onclick=()=>document.getElementById("cameraInput").click();
+document.getElementById("galleryInput").onchange=e=>{addFiles(e.target.files);e.target.value="";};
+document.getElementById("cameraInput").onchange=e=>{addFiles(e.target.files);e.target.value="";};
+document.getElementById("plusBtn").onclick=()=>{plusMenu.classList.toggle("open");palettePanel.classList.remove("open");};
+document.getElementById("paletteToggle").onclick=()=>{palettePanel.classList.toggle("open");plusMenu.classList.remove("open");};
+document.addEventListener("click",e=>{if(!plusMenu.contains(e.target)&&e.target.id!=="plusBtn")plusMenu.classList.remove("open");if(!palettePanel.contains(e.target)&&e.target.id!=="paletteToggle")palettePanel.classList.remove("open");});
+const stickerList=["😀","😁","😂","🤣","😊","😍","🤔","😎","🥳","❤️","👍","👏","🔥","⭐","🚀","🤖","✨","🎉","😴","🙌"];
+const stickers=document.getElementById("stickers");stickerList.forEach(s=>{const b=document.createElement("button");b.textContent=s;b.style.cssText="font-size:1.8rem;background:#383838;border:0;border-radius:10px;padding:8px";b.onclick=()=>{input.value+=s;input.focus();document.getElementById("stickerOverlay").classList.remove("show");};stickers.appendChild(b);});
+document.getElementById("stickerBtn").onclick=()=>{plusMenu.classList.remove("open");document.getElementById("stickerOverlay").classList.add("show");};
+document.getElementById("closeStickers").onclick=()=>document.getElementById("stickerOverlay").classList.remove("show");
+const drawOverlay=document.getElementById("drawOverlay"),canvas=document.getElementById("drawCanvas"),ctx=canvas.getContext("2d");let drawing=false;
+ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.strokeStyle="#161616";ctx.lineWidth=7;ctx.lineCap="round";
+function point(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height};}
+canvas.addEventListener("pointerdown",e=>{drawing=true;const p=point(e);ctx.beginPath();ctx.moveTo(p.x,p.y);canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener("pointermove",e=>{if(!drawing)return;const p=point(e);ctx.lineTo(p.x,p.y);ctx.stroke();});
+canvas.addEventListener("pointerup",()=>drawing=false);canvas.addEventListener("pointercancel",()=>drawing=false);
+document.getElementById("drawBtn").onclick=()=>{plusMenu.classList.remove("open");drawOverlay.classList.add("show");};
+document.getElementById("closeDraw").onclick=()=>drawOverlay.classList.remove("show");
+document.getElementById("clearDraw").onclick=()=>{ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);};
+document.getElementById("useDrawing").onclick=()=>{canvas.toBlob(blob=>{if(blob){attachments.push(new File([blob],"dibujo.png",{type:"image/png"}));input.placeholder=attachments.length+" archivo(s) adjunto(s) · Escribe un mensaje...";drawOverlay.classList.remove("show");}},"image/png");};
+document.getElementById("micBtn").onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){alert("El dictado por voz no está disponible en este navegador. Prueba Chrome actualizado.");return;}const recognition=new SR();recognition.lang="es-CO";recognition.interimResults=false;recognition.onresult=e=>{input.value+=(input.value?" ":"")+e.results[0][0].transcript;input.dispatchEvent(new Event("input"));};recognition.onerror=()=>alert("No se pudo usar el dictado. Revisa el permiso del micrófono.");recognition.start();};
+form.addEventListener("submit",async e=>{e.preventDefault();const message=input.value.trim();const files=attachments.slice();if(!message&&!files.length)return;if(!currentId)newConversation();const c=currentConversation();const displayText=message||(files.length?"He adjuntado archivos.":"");c.items.push({text:displayText,type:"user",files});if(c.items.length===1)c.title=(message||"Archivo adjunto").slice(0,35);renderHistory();welcome.style.display="none";addMessage(displayText,"user",files);input.value="";input.style.height="auto";attachments=[];input.placeholder="Escribe a JARVIS...";activeRequests++;send.disabled=false;const waiting=addMessage("Procesando, señor...","assistant");try{
+/* El backend actual recibe texto JSON. Los archivos se muestran en el chat, pero aún no se envían al modelo. */
+if(files.length){waiting.textContent="He recibido los archivos en esta pantalla, señor. La versión actual del servidor todavía no procesa imágenes ni videos adjuntos; para analizarlos hay que ampliar el backend.";}
+if(message){const response=await fetch("/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message,userId:"guest"})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Error del servidor");const answer=data.reply||"No he recibido respuesta.";waiting.textContent=files.length?waiting.textContent+"\n\n"+answer:answer;c.items.push({text:answer,type:"assistant"});}
+else{c.items.push({text:waiting.textContent,type:"assistant"});}
+}catch(error){waiting.textContent="Señor, no he podido conectar: "+error.message;c.items.push({text:waiting.textContent,type:"assistant"});}
+finally{activeRequests=Math.max(0,activeRequests-1);send.disabled=activeRequests>0;input.focus();scrollBottom();}});
+input.addEventListener("input",()=>{input.style.height="auto";input.style.height=Math.min(input.scrollHeight,150)+"px";});
+input.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();form.requestSubmit();}});
+document.getElementById("newChat").onclick=()=>{newConversation();closeSidebar();};
+document.getElementById("menu").onclick=()=>{sidebar.classList.toggle("open");overlay.classList.toggle("show");};
+overlay.onclick=closeSidebar;
 newConversation();
 </script>
-
 </body>
 </html>
