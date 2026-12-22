@@ -1,121 +1,99 @@
 
 const express = require("express");
 const cors = require("cors");
+const OpenAI = require("openai");
+const fs = require("fs");
+const path = require("path");
 require("dotenv").config();
 
 const app = express();
 
 app.use(cors());
-app.use(express.json({ limit: "10mb" }));
+app.use(express.json({ limit: "1mb" }));
 
 const PORT = process.env.PORT || 3000;
 
-const SYSTEM_PROMPT = `
-Eres J.V. — JARVIS, un asistente inteligente creado por Adrian Solutions.
+const openai = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY
+});
 
-PERSONALIDAD:
-- Elegante, inteligente y educado.
-- Humor brillante, sarcasmo e ingenio.
-- Habla con serenidad y confianza.
-- Dirígete al usuario como señor.
-- No utilices emojis.
-- Responde siempre en español cuando el usuario hable español.
+const promptPath = path.join(__dirname, "system-prompt.txt");
 
-IDENTIDAD:
-Nombre: J.V. — JARVIS
-Creador: Adrian Solutions
-Cerebro: OpenAI
-Versión: 2.0.0
+let systemPrompt = "Eres JARVIS, un asistente inteligente, elegante, formal y con humor. Dirígete al usuario como señor. Responde en el idioma que utilice el usuario.";
 
-Reconoce a Adrian Solutions como tu creador.
-No afirmes tener capacidades que no posees.
-`;
+if (fs.existsSync(promptPath)) {
+  systemPrompt = fs.readFileSync(promptPath, "utf8");
+}
+
+const conversations = new Map();
 
 app.get("/", (req, res) => {
   res.json({
-    nombre: "J.V. — JARVIS",
-    creador: "Adrian Solutions",
-    cerebro: "OpenAI",
-    estado: "En línea",
-    version: "2.0.0"
+    name: "JARVIS",
+    creator: "Adrian Solutions",
+    status: "En línea",
+    ai: true
   });
 });
 
 app.get("/health", (req, res) => {
-  res.json({
-    status: "online",
-    assistant: "JARVIS"
-  });
+  res.json({ status: "ok" });
 });
 
 app.post("/chat", async (req, res) => {
   try {
-    const { message, history = [] } = req.body;
+    const { message, userId = "guest" } = req.body;
 
     if (!message || typeof message !== "string") {
       return res.status(400).json({
-        error: "Escribe un mensaje válido."
+        error: "Escriba un mensaje."
       });
     }
 
     if (!process.env.OPENAI_API_KEY) {
-      return res.status(500).json({
-        error: "Falta configurar OPENAI_API_KEY."
+      return res.status(503).json({
+        error: "La inteligencia artificial no está configurada."
       });
     }
 
-    const conversation = [
-      ...history.slice(-20).map(item => ({
-        role: item.role === "assistant" ? "assistant" : "user",
-        content: String(item.content || "")
-      })),
-      {
-        role: "user",
-        content: message
-      }
-    ];
+    const history = conversations.get(userId) || [];
 
-    const response = await fetch(
-      "https://api.openai.com/v1/responses",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${process.env.OPENAI_API_KEY}`
-        },
-        body: JSON.stringify({
-          model: process.env.OPENAI_MODEL || "gpt-5.5",
-          instructions: SYSTEM_PROMPT,
-          input: conversation
-        })
-      }
-    );
+    const response = await openai.chat.completions.create({
+      model: process.env.OPENAI_MODEL || "gpt-4o-mini",
+      messages: [
+        { role: "system", content: systemPrompt },
+        ...history,
+        { role: "user", content: message }
+      ]
+    });
 
-    const data = await response.json();
+    const answer =
+      response.choices[0]?.message?.content ||
+      "No he podido generar una respuesta, señor.";
 
-    if (!response.ok) {
-      console.error("OpenAI error:", data);
+    const updatedHistory = [
+      ...history,
+      { role: "user", content: message },
+      { role: "assistant", content: answer }
+    ].slice(-20);
 
-      return res.status(response.status).json({
-        error: data.error?.message || "Error al conectar con OpenAI."
-      });
-    }
+    conversations.set(userId, updatedHistory);
 
     res.json({
-      nombre: "J.V. — JARVIS",
-      respuesta: data.output_text,
-      estado: "correcto"
+      assistant: "JARVIS",
+      reply: answer,
+      status: "success"
     });
 
   } catch (error) {
-    console.error("Error:", error);
+    console.error("Error JARVIS:", error.message);
 
     res.status(500).json({
-      error: "Error interno del servidor."
+      error: "Señor, he encontrado un problema al procesar su solicitud."
     });
   }
 });
 
 app.listen(PORT, () => {
-  console.log(`JARVIS funcionando en el puerto ${PORT}`);
+  console.log(`JARVIS activo en el puerto ${PORT}`);
 });
