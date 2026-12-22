@@ -4,138 +4,301 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#171717">
+<meta name="theme-color" content="#212121">
 <title>J.V. — JARVIS</title>
 <style>
+:root {
+  --bg:#212121;
+  --panel:#171717;
+  --surface:#303030;
+  --text:#ececec;
+  --muted:#a1a1aa;
+  --border:#383838;
+}
 *{box-sizing:border-box}
 body{
- margin:0;background:#171717;color:#f5f5f5;
- font-family:Arial,sans-serif;height:100vh;
- display:flex;flex-direction:column
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:Arial,Helvetica,sans-serif;
+  height:100dvh;overflow:hidden
 }
-header{
- padding:20px;border-bottom:1px solid #333;
- display:flex;align-items:center;gap:12px
+button,input{font:inherit}
+button{cursor:pointer;color:inherit}
+.app{display:flex;height:100dvh}
+.sidebar{
+  width:260px;background:var(--panel);
+  padding:15px;display:flex;flex-direction:column;
+  border-right:1px solid #292929;
+  transition:transform .2s
 }
-.logo{
- width:42px;height:42px;border:1px solid #777;
- border-radius:50%;display:grid;place-items:center;
- font-weight:bold;font-size:18px
+.brand{display:flex;align-items:center;gap:10px;
+  padding:10px 5px 22px;font-weight:bold;font-size:17px}
+.logo{border:1px solid #777;border-radius:11px;
+  padding:9px;font-size:15px}
+.new-chat{
+  background:transparent;border:1px solid #454545;
+  border-radius:10px;padding:12px;text-align:left;
+  width:100%;margin-bottom:20px
 }
-h1{font-size:19px;margin:0}
-.sub{font-size:12px;color:#aaa;margin-top:4px}
-#messages{
- flex:1;overflow-y:auto;padding:20px;
- display:flex;flex-direction:column;gap:18px
+.new-chat:hover,.side-button:hover{background:#292929}
+.side-title{font-size:12px;color:var(--muted);
+  padding:8px 5px}
+.history{overflow:auto;flex:1}
+.side-button{
+  display:block;width:100%;padding:11px 9px;
+  background:transparent;border:0;border-radius:8px;
+  text-align:left;font-size:13px;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis
 }
+.profile{
+  border-top:1px solid var(--border);
+  padding:15px 5px 5px;font-size:13px
+}
+.profile small{display:block;color:var(--muted);margin-top:5px}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{
+  height:60px;display:flex;align-items:center;
+  padding:0 20px;gap:14px;border-bottom:1px solid #303030
+}
+.menu{background:none;border:0;font-size:22px}
+.topname{font-weight:600}
+.status{font-size:12px;color:#aaa;margin-left:auto}
+.chat{
+  flex:1;overflow-y:auto;padding:30px 18px;
+  scroll-behavior:smooth
+}
+.welcome{
+  max-width:720px;margin:15vh auto 0;text-align:center
+}
+.welcome h1{font-size:30px;font-weight:500}
+.welcome p{color:var(--muted)}
+.messages{max-width:790px;margin:auto}
 .message{
- max-width:85%;padding:14px 17px;
- border-radius:17px;line-height:1.5;
- white-space:pre-wrap;overflow-wrap:anywhere
+  display:flex;gap:14px;margin:25px 0;
+  align-items:flex-start;line-height:1.7
 }
-.user{align-self:flex-end;background:#343434}
-.assistant{align-self:flex-start;background:#242424}
-.welcome{text-align:center;margin:auto;color:#ccc}
-.welcome h2{color:white}
-footer{padding:15px;border-top:1px solid #333}
-form{
- max-width:850px;margin:auto;display:flex;gap:10px;
- background:#292929;border:1px solid #444;
- border-radius:25px;padding:8px
+.avatar{
+  flex-shrink:0;width:32px;height:32px;
+  border-radius:50%;display:grid;place-items:center;
+  background:#383838;font-size:12px;font-weight:bold
 }
-input{
- flex:1;min-width:0;background:transparent;
- border:0;outline:0;color:white;font-size:16px;
- padding:10px
+.content{padding-top:4px;white-space:pre-wrap;
+  overflow-wrap:anywhere;min-width:0}
+.user .avatar{background:#555}
+.composer-area{padding:12px 18px 18px}
+.composer{
+  max-width:790px;margin:auto;background:var(--surface);
+  border:1px solid #484848;border-radius:25px;
+  display:flex;align-items:flex-end;padding:9px 10px 9px 17px;
+  gap:10px
 }
-button{
- border:0;border-radius:50%;width:43px;height:43px;
- background:#eee;color:#111;font-size:19px;
- cursor:pointer
+.composer textarea{
+  flex:1;min-width:0;resize:none;max-height:150px;
+  border:0;outline:0;background:transparent;
+  color:white;font-size:15px;line-height:1.5;
+  padding:8px 0
 }
-button:disabled{opacity:.5}
-.note{text-align:center;color:#888;font-size:11px;margin-top:10px}
+.composer textarea::placeholder{color:#aaa}
+.send{
+  width:38px;height:38px;border:0;border-radius:50%;
+  background:#eee;color:#111;font-size:21px;
+  flex-shrink:0
+}
+.send:disabled{opacity:.4}
+.hint{text-align:center;color:#888;font-size:11px;margin-top:10px}
+.mobile-overlay{display:none}
+@media(max-width:700px){
+  .sidebar{
+    position:fixed;z-index:5;top:0;bottom:0;left:0;
+    transform:translateX(-100%)
+  }
+  .sidebar.open{transform:translateX(0)}
+  .mobile-overlay.show{
+    display:block;position:fixed;inset:0;
+    z-index:4;background:#0009
+  }
+  .welcome h1{font-size:25px}
+  .chat{padding:20px 13px}
+  .composer-area{padding:10px}
+}
 </style>
 </head>
 <body>
-<header>
- <div class="logo">J.V.</div>
- <div>
-  <h1>J.V. — JARVIS</h1>
-  <div class="sub">Más que un asistente, un compañero inteligente.</div>
- </div>
-</header>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+  <div class="brand">
+    <div class="logo">J.V.</div>
+    JARVIS
+  </div>
+  <button class="new-chat" id="newChat">＋ Nuevo chat</button>
+  <div class="side-title">Conversaciones</div>
+  <div class="history" id="history"></div>
+  <div class="profile">
+    Adrian Solutions
+    <small>J.V. — Asistente inteligente</small>
+  </div>
+</aside>
 
-<main id="messages">
- <div class="welcome" id="welcome">
-  <h2>En línea, señor.</h2>
-  ¿En qué puedo ayudarle hoy?
- </div>
+<div class="mobile-overlay" id="overlay"></div>
+
+<main class="main">
+  <header class="topbar">
+    <button class="menu" id="menu">☰</button>
+    <div class="topname">J.V. — JARVIS</div>
+    <div class="status">● En línea</div>
+  </header>
+
+  <section class="chat" id="chat">
+    <div class="welcome" id="welcome">
+      <h1>¿En qué puedo ayudarte hoy?</h1>
+      <p>Más que un asistente, un compañero inteligente.</p>
+    </div>
+    <div class="messages" id="messages"></div>
+  </section>
+
+  <footer class="composer-area">
+    <form class="composer" id="form">
+      <textarea id="input" rows="1"
+        placeholder="Escribe a JARVIS..." required></textarea>
+      <button class="send" id="send" type="submit">↑</button>
+    </form>
+    <div class="hint">J.V. puede cometer errores. Comprueba la información importante.</div>
+  </footer>
 </main>
-
-<footer>
- <form id="chatForm">
-  <input id="messageInput" placeholder="Escriba a JARVIS..."
-   autocomplete="off" required>
-  <button id="sendButton" type="submit">↑</button>
- </form>
- <div class="note">J.V. — Adrian Solutions</div>
-</footer>
+</div>
 
 <script>
-const form=document.getElementById("chatForm");
-const input=document.getElementById("messageInput");
+const chat=document.getElementById("chat");
 const messages=document.getElementById("messages");
-const sendButton=document.getElementById("sendButton");
+const welcome=document.getElementById("welcome");
+const input=document.getElementById("input");
+const form=document.getElementById("form");
+const send=document.getElementById("send");
+const historyBox=document.getElementById("history");
+const sidebar=document.getElementById("sidebar");
+const overlay=document.getElementById("overlay");
 
-const userId="guest";
+let conversations=[];
+let currentId=null;
 
-function addMessage(text,type){
- const welcome=document.getElementById("welcome");
- if(welcome)welcome.remove();
-
- const div=document.createElement("div");
- div.className="message "+type;
- div.textContent=text;
- messages.appendChild(div);
- messages.scrollTop=messages.scrollHeight;
- return div;
+function newConversation(){
+  currentId=Date.now().toString();
+  conversations.unshift({id:currentId,title:"Nuevo chat",items:[]});
+  renderHistory();
+  renderMessages();
+  input.focus();
 }
 
-form.addEventListener("submit",async(event)=>{
- event.preventDefault();
+function currentConversation(){
+  return conversations.find(c=>c.id===currentId);
+}
 
- const message=input.value.trim();
- if(!message)return;
-
- addMessage(message,"user");
- input.value="";
- sendButton.disabled=true;
-
- const waiting=addMessage("Un momento, señor...","assistant");
-
- try{
-  const response=await fetch("/chat",{
-   method:"POST",
-   headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({message,userId})
+function renderHistory(){
+  historyBox.innerHTML="";
+  conversations.forEach(c=>{
+    const b=document.createElement("button");
+    b.className="side-button";
+    b.textContent="◦ "+c.title;
+    b.onclick=()=>{
+      currentId=c.id;
+      renderMessages();
+      closeSidebar();
+    };
+    historyBox.appendChild(b);
   });
+}
 
-  const data=await response.json();
+function addMessage(text,type){
+  const row=document.createElement("div");
+  row.className="message "+type;
+  const avatar=document.createElement("div");
+  avatar.className="avatar";
+  avatar.textContent=type==="user"?"TÚ":"J.V.";
+  const content=document.createElement("div");
+  content.className="content";
+  content.textContent=text;
+  row.append(avatar,content);
+  messages.appendChild(row);
+  chat.scrollTop=chat.scrollHeight;
+  return content;
+}
 
-  if(!response.ok){
-   throw new Error(data.error||"No se pudo procesar el mensaje.");
+function renderMessages(){
+  messages.innerHTML="";
+  const c=currentConversation();
+  welcome.style.display=c&&c.items.length?"none":"block";
+  if(!c)return;
+  c.items.forEach(m=>addMessage(m.text,m.type));
+}
+
+form.addEventListener("submit",async e=>{
+  e.preventDefault();
+  const message=input.value.trim();
+  if(!message)return;
+
+  if(!currentId)newConversation();
+  const c=currentConversation();
+
+  c.items.push({text:message,type:"user"});
+  if(c.items.length===1)c.title=message.slice(0,35);
+  renderHistory();
+  renderMessages();
+
+  input.value="";
+  input.style.height="auto";
+  send.disabled=true;
+  const waiting=addMessage("Pensando, señor...","assistant");
+
+  try{
+    const response=await fetch("/chat",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        message,
+        userId:"guest"
+      })
+    });
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.error||"Error del servidor");
+
+    const answer=data.reply||"No he recibido respuesta.";
+    waiting.textContent=answer;
+    c.items.push({text:answer,type:"assistant"});
+  }catch(error){
+    waiting.textContent="Señor, no he podido conectar: "+error.message;
+    c.items.push({text:waiting.textContent,type:"assistant"});
+  }finally{
+    send.disabled=false;
+    input.focus();
+    chat.scrollTop=chat.scrollHeight;
   }
-
-  waiting.textContent=data.reply||"No he recibido una respuesta.";
- }catch(error){
-  waiting.textContent="Señor, no he podido conectar con el servidor: "+error.message;
- }finally{
-  sendButton.disabled=false;
-  input.focus();
-  messages.scrollTop=messages.scrollHeight;
- }
 });
+
+input.addEventListener("input",()=>{
+  input.style.height="auto";
+  input.style.height=Math.min(input.scrollHeight,150)+"px";
+});
+input.addEventListener("keydown",e=>{
+  if(e.key==="Enter"&&!e.shiftKey){
+    e.preventDefault();
+    form.requestSubmit();
+  }
+});
+
+document.getElementById("newChat").onclick=()=>{
+  newConversation();
+  closeSidebar();
+};
+document.getElementById("menu").onclick=()=>{
+  sidebar.classList.toggle("open");
+  overlay.classList.toggle("show");
+};
+function closeSidebar(){
+  sidebar.classList.remove("open");
+  overlay.classList.remove("show");
+}
+overlay.onclick=closeSidebar;
+
+newConversation();
 </script>
 </body>
 </html>
