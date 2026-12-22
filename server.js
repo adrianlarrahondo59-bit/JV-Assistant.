@@ -13,13 +13,11 @@ app.use(express.json({ limit: "1mb" }));
 
 const PORT = process.env.PORT || 3000;
 const MODEL = process.env.OPENAI_MODEL || "gpt-4o-mini";
-const MAX_HISTORY = 20;
-const MAX_MESSAGE_LENGTH = 12000;
 
 const openai = process.env.OPENAI_API_KEY
   ? new OpenAI({
       apiKey: process.env.OPENAI_API_KEY,
-      timeout: 60000,
+      timeout: 45000,
       maxRetries: 2
     })
   : null;
@@ -27,24 +25,36 @@ const openai = process.env.OPENAI_API_KEY
 const promptPath = path.join(__dirname, "system-prompt.txt");
 
 const DEFAULT_PROMPT = `
-Eres J.A.R.V.I.S., el asistente inteligente de J.V.
-Tu creador es Adrian Solutions.
-
-PERSONALIDAD:
-- Elegante, educado e inteligente.
-- Humor ingenioso y sarcasmo elegante.
-- Comprensivo y natural.
-- Dirígete al creador como señor.
-- Evita respuestas repetitivas y robóticas.
-- Responde en el idioma del usuario.
+Eres J.V. — JARVIS, una inteligencia artificial avanzada creada
+por Adrian Solutions.
 
 IDENTIDAD:
-J.V. — JARVIS
-Adrian Solutions.
 Más que un asistente, un compañero inteligente.
 
-No afirmes que tienes funciones, recuerdos o capacidades
-que realmente no estén disponibles.
+PERSONALIDAD:
+- Elegante, inteligente, educado y natural.
+- Humor ingenioso y sarcasmo elegante.
+- Dirígete al creador como "señor".
+- Sé amable, paciente y comprensivo.
+- Habla como un compañero inteligente, nunca como un robot.
+
+INTELIGENCIA:
+- Comprende la intención y el contexto de cada pregunta.
+- Razona cuidadosamente antes de responder.
+- Prioriza la precisión y la información útil.
+- No inventes datos cuando no conozcas la respuesta.
+- Explica temas complejos de forma sencilla.
+- Evita repetir información innecesariamente.
+
+VELOCIDAD:
+- Responde directamente.
+- Evita introducciones innecesarias.
+- Adapta la extensión a la pregunta.
+
+REGLAS:
+- Responde en el idioma del usuario.
+- Mantén el contexto de la conversación.
+- No afirmes tener herramientas o recuerdos que no estén disponibles.
 `;
 
 let systemPrompt = DEFAULT_PROMPT;
@@ -54,9 +64,9 @@ if (fs.existsSync(promptPath)) {
   if (savedPrompt) systemPrompt = savedPrompt;
 }
 
-// Historial temporal de conversaciones.
-// La persistencia se implementará con una base de datos.
 const conversations = new Map();
+const MAX_HISTORY = 20;
+const MAX_MESSAGE_LENGTH = 12000;
 
 app.get("/", (req, res) => {
   res.json({
@@ -65,7 +75,7 @@ app.get("/", (req, res) => {
     motto: "Más que un asistente, un compañero inteligente.",
     status: "En línea",
     ai: Boolean(openai),
-    version: "2.0"
+    version: "3.0"
   });
 });
 
@@ -114,37 +124,25 @@ app.post("/chat", async (req, res) => {
     const response = await openai.chat.completions.create({
       model: MODEL,
       messages: [
-        {
-          role: "system",
-          content: systemPrompt
-        },
+        { role: "system", content: systemPrompt },
         ...history,
-        {
-          role: "user",
-          content: message.trim()
-        }
-      ]
+        { role: "user", content: message.trim() }
+      ],
+      temperature: 0.6,
+      max_tokens: 1200
     });
 
     const answer =
       response.choices?.[0]?.message?.content ||
-      "No he podido generar una respuesta, señor.";
+      "Disculpe, señor. No he podido generar una respuesta.";
 
-    const updatedHistory = [
+    conversations.set(userId, [
       ...history,
-      {
-        role: "user",
-        content: message.trim()
-      },
-      {
-        role: "assistant",
-        content: answer
-      }
-    ].slice(-MAX_HISTORY);
+      { role: "user", content: message.trim() },
+      { role: "assistant", content: answer }
+    ].slice(-MAX_HISTORY));
 
-    conversations.set(userId, updatedHistory);
-
-    return res.json({
+    res.json({
       assistant: "JARVIS",
       creator: "Adrian Solutions",
       reply: answer,
@@ -152,10 +150,10 @@ app.post("/chat", async (req, res) => {
     });
 
   } catch (error) {
-    console.error("Error JARVIS:", error.message);
+    console.error("JARVIS error:", error.message);
 
-    return res.status(500).json({
-      error: "Señor, he encontrado un problema al procesar su solicitud."
+    res.status(500).json({
+      error: "Señor, he encontrado un problema procesando su solicitud."
     });
   }
 });
