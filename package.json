@@ -1,16 +1,28 @@
 
 {
   "name": "jv-assistant",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "J.V. Jarvis - Adrian Solutions",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
   },
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
     "express": "^4.21.2",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
-    "openai": "^4.77.0"
+    "openai": "^4.77.0",
+    "pg": "^8.13.1",
+    "bcryptjs": "^2.4.3",
+    "jsonwebtoken": "^9.0.2",
+    "google-auth-library": "^9.15.1",
+    "socket.io": "^4.8.1",
+    "helmet": "^8.0.0",
+    "express-rate-limit": "^7.5.0",
+    "multer": "^1.4.5-lts.1",
+    "cloudinary": "^2.5.1"
   }
 }
